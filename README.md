@@ -34,4 +34,19 @@ pytest                          # uses TEST_DATABASE_URL
 ruff check .
 ```
 
+### Demo data
+
+```bash
+cd backend
+python -m app.seed_demo   # resets only the 3 demo businesses; safe to re-run
+```
+
+| Business | Booking page | Owner login |
+|---|---|---|
+| Glow Salon (parlour, lunch break) | `/glow-salon` | `demo@slotease.app` |
+| Dr. Mehta Clinic (lunch + evening break) | `/dr-mehta-clinic` | `clinic.demo@slotease.app` |
+| FlexPhysio | `/flexphysio` | `physio.demo@slotease.app` |
+
+Demo password: `demo1234`. Each business gets 30 days of history and the next 7 days booked.
+
 Frontend instructions will be added as it is built.
