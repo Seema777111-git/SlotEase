@@ -21,4 +21,16 @@ cp .env.example .env        # then edit values
 docker compose up -d db     # Postgres on localhost:5433
 ```
 
-Backend and frontend instructions will be added as they are built.
+### Backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv/Scripts/activate          # Windows (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload   # http://localhost:8000/health, docs at /docs
+pytest                          # uses TEST_DATABASE_URL
+ruff check .
+```
+
+Frontend instructions will be added as it is built.
