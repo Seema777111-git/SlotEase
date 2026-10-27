@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  envDir: '..', // one .env at the repo root (only VITE_* keys reach the browser)
   server: { port: 5173 },
   test: {
     environment: 'jsdom',

@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 const DesignSystem = lazy(() => import('./pages/DesignSystem'))
+const BookingPage = lazy(() => import('./features/booking/BookingPage'))
 
 export default function App() {
   return (
@@ -9,7 +10,8 @@ export default function App() {
       <Suspense fallback={null}>
         <Routes>
           <Route path="/design" element={<DesignSystem />} />
-          <Route path="*" element={<Navigate to="/design" replace />} />
+          <Route path="/:slug" element={<BookingPage />} />
+          <Route path="*" element={<Navigate to="/glow-salon" replace />} />
         </Routes>
       </Suspense>
     </BrowserRouter>
