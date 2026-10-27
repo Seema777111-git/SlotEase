@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../api/auth'
 import { toApiError } from '../../api/client'
@@ -42,8 +42,22 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [params] = useSearchParams()
+  const wantsDemo = params.get('demo') === '1'
+  const [busy, setBusy] = useState(wantsDemo)
+  const demoStarted = useRef(false)
   const redirect = useRedirectIfSignedIn()
+
+  // "Try the demo" links from the homepage log straight into the demo salon.
+  useEffect(() => {
+    if (!wantsDemo || demoStarted.current) return
+    demoStarted.current = true // once, even though login's identity changes with the session
+    login(DEMO.email, DEMO.password).catch((err) => {
+      setError(toApiError(err).message)
+      setBusy(false)
+    })
+  }, [wantsDemo, login])
+
   if (redirect) return redirect
 
   async function submit(e: FormEvent, creds = { email, password }) {
