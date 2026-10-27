@@ -26,3 +26,5 @@ class User(CreatedAtMixin, Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     password_hash: Mapped[str] = mapped_column(String(100))
     role: Mapped[str] = mapped_column(String(10), server_default=UserRole.OWNER.value)
+    # Bumped on logout / password change; tokens carrying an older value stop working.
+    token_version: Mapped[int] = mapped_column(server_default="0")

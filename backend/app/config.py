@@ -21,7 +21,6 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173"
     COOKIE_SECURE: bool = False
 
-
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
