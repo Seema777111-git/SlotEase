@@ -7,6 +7,7 @@ from app.config import settings
 from app.database import get_db
 from app.errors import AppError
 from app.models import Business, User
+from app.rate_limit import LOGIN, REFRESH, REGISTER, limit
 from app.schemas.auth import (
     BusinessOut,
     LoginRequest,
@@ -49,7 +50,9 @@ def _require_csrf_header(x_requested_with: str | None) -> None:
         raise AppError(403, "CSRF_CHECK_FAILED", "Missing request header.")
 
 
-@router.post("/register", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register", status_code=status.HTTP_201_CREATED, dependencies=[Depends(limit(REGISTER))]
+)
 def register(
     data: RegisterRequest, response: Response, db: Session = Depends(get_db)
 ) -> TokenResponse:
@@ -58,14 +61,14 @@ def register(
     return auth_service.token_response(user, business)
 
 
-@router.post("/login")
+@router.post("/login", dependencies=[Depends(limit(LOGIN))])
 def login(data: LoginRequest, response: Response, db: Session = Depends(get_db)) -> TokenResponse:
     user, business = auth_service.authenticate(db, data)
     _set_refresh_cookie(response, user)
     return auth_service.token_response(user, business)
 
 
-@router.post("/refresh")
+@router.post("/refresh", dependencies=[Depends(limit(REFRESH))])
 def refresh(
     response: Response,
     db: Session = Depends(get_db),

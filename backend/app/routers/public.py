@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.errors import AppError
 from app.models import Business, Service
+from app.rate_limit import BOOKING, limit
 from app.schemas.owner import Theme
 from app.schemas.public import (
     BookingRequest,
@@ -106,7 +107,9 @@ def public_slots(
     )
 
 
-@router.post("/{slug}/bookings", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{slug}/bookings", status_code=status.HTTP_201_CREATED, dependencies=[Depends(limit(BOOKING))]
+)
 def create_booking(
     data: BookingRequest,
     business: Business = Depends(get_business_by_slug),

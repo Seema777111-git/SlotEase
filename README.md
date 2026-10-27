@@ -58,3 +58,13 @@ npm run dev        # http://localhost:5173 (style guide at /design)
 npm run build      # type-check + production build
 npx vitest run     # unit tests
 ```
+
+### End-to-end tests
+
+With the backend running as `RATE_LIMIT_ENABLED=false uvicorn app.main:app` and the frontend
+served on port 5173 (`npm run build && npx vite preview --port 5173`):
+
+```bash
+cd frontend
+npx playwright test   # phone + desktop, uses installed Chrome; resets demo data first
+```

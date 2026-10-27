@@ -20,6 +20,7 @@ if not settings.TEST_DATABASE_URL:
 
 TEST_URL = settings.TEST_DATABASE_URL
 security.BCRYPT_ROUNDS = 4  # production uses 12; tests only need valid hashes
+settings.RATE_LIMIT_ENABLED = False  # turned on only by the rate-limit tests
 test_engine = create_engine(TEST_URL, pool_pre_ping=True)
 TestSession = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
 

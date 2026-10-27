@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function chooseFirstSlot(page: Page, service: string) {
   await page.goto('/glow-salon')
-  await page.getByRole('radio', { name: new RegExp(`^${service.replace('+', '\+')}`) }).click()
+  await page.getByRole('radio', { name: new RegExp(`^${service.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) }).click()
   const firstSlot = page.locator('fieldset button').first()
   await expect(firstSlot).toBeVisible()
   const label = (await firstSlot.textContent())?.trim()

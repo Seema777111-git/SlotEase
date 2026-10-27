@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     CORS_ORIGINS: str = "http://localhost:5173"
     COOKIE_SECURE: bool = False
+    RATE_LIMIT_ENABLED: bool = True
 
     @property
     def cors_origins(self) -> list[str]:
