@@ -59,3 +59,29 @@ def client(db: Session) -> Generator[TestClient, None, None]:
     with TestClient(app) as c:
         yield c
     app.dependency_overrides.clear()
+
+
+def _register_owner(client: TestClient, name: str, email: str) -> dict[str, str]:
+    res = client.post(
+        "/api/v1/auth/register",
+        json={
+            "business_name": name,
+            "phone": "9876543210",
+            "email": email,
+            "password": "pass-1234",
+        },
+    )
+    assert res.status_code == 201, res.text
+    return {"Authorization": f"Bearer {res.json()['access_token']}"}
+
+
+@pytest.fixture
+def owner_a(client: TestClient) -> dict[str, str]:
+    """Auth headers for Glow Salon's owner."""
+    return _register_owner(client, "Glow Salon", "a@glow.in")
+
+
+@pytest.fixture
+def owner_b(client: TestClient) -> dict[str, str]:
+    """Auth headers for FlexPhysio's owner (the 'other tenant')."""
+    return _register_owner(client, "Flex Physio", "b@flex.in")
