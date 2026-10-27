@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+/*
+  SlotEase design tokens — "accent ladder" style (Taste Skill app sheet, seed 1529781542).
+  One brand hue per business: full strength only on small marks (the primary action, booked
+  slots, the main data series, the active nav icon); its pale tints carry every area.
+  A business's theme sets --accent at runtime (src/lib/brand.ts); every other tint derives from it.
+*/
+:root {
+  --ground: #f9fafb;
+  --surface: #ffffff;
+  --raised: #f3f4f6;
+  --active: #eeeeee;
+  --border: #e5e7eb;
+  --rule: #f2f2f2;
+  --control: #d1d5db;
+  --text: #111827;
+  --muted: #5f6672;
+  --primary: #1d1f20;
+
+  --accent: #b8336a;
+  --accent-soft: color-mix(in oklab, var(--accent) 6%, white);
+  --accent-track: color-mix(in oklab, var(--accent) 18%, white);
+  --accent-ink: color-mix(in oklab, var(--accent) 55%, black);
+
+  --positive: #247b50;
+  --negative: #c4242a;
+  --warning: #92400e;
+  --pill-positive-bg: #dcfce7; --pill-positive-ink: #14532d;
+  --pill-negative-bg: #ffedea; --pill-negative-ink: #831c1e;
+  --pill-warning-bg: #fffbeb; --pill-warning-ink: #92400e;
+  --pill-neutral-bg: #f3f4f6; --pill-neutral-ink: #374151;
+
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --row-height: 45px;
+  --sidebar-width: 230px;
+  --gap: 24px;
+  --pad: 24px;
+  --control-height: 32px;
+  --field-height: 40px;
+
+  --font: "DM Sans", Inter, system-ui, sans-serif;
+  --brand-font: var(--font); /* a business's own face: its name only */
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --cursor: auto;
+  --cursor-hover: pointer;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-active: var(--active);
+  --color-border: var(--border);
+  --color-rule: var(--rule);
+  --color-control: var(--control);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-track: var(--accent-track);
+  --color-accent-ink: var(--accent-ink);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+
+  --font-sans: var(--font);
+  --font-brand: var(--brand-font);
+
+  --text-title: 32px;
+  --text-title--line-height: 40px;
+  --text-section: 18px;
+  --text-section--line-height: 26px;
+  --text-kpi: 24px;
+  --text-kpi--line-height: 32px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-small: 12px;
+  --text-small--line-height: 16px;
+
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 20px;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-track);
+    color: var(--accent-ink);
+  }
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Breaks on a timeline: a 1px diagonal hatch (an SVG tile, not a gradient). */
+.hatch {
+  background-color: var(--raised);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 1l2-2M0 6l6-6M5 7l2-2' stroke='%23d1d5db' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+/* Custom pointer: only where a precise pointer exists (mouse, trackpad). Touch is untouched. */
+@media (pointer: fine) {
+  body {
+    cursor: var(--cursor);
+  }
+  a,
+  button:not(:disabled),
+  [role="button"],
+  label[for],
+  select {
+    cursor: var(--cursor-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

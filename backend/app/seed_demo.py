@@ -51,7 +51,7 @@ DEMOS = [
         name="Glow Salon",
         phone="+919876543210",
         email="demo@slotease.app",
-        theme={"primary": "#BE185D", "accent": "#F59E0B", "font": "playfair", "style": "salon"},
+        theme={"primary": "#B8336A", "accent": "#C9822B", "font": "playfair", "style": "salon"},
         services=[
             ("Haircut", 30, "300"),
             ("Beard Trim", 15, "150"),
@@ -69,7 +69,7 @@ DEMOS = [
         name="Dr. Mehta Clinic",
         phone="+919812345678",
         email="clinic.demo@slotease.app",
-        theme={"primary": "#1D4ED8", "accent": "#0D9488", "font": "inter", "style": "clinic"},
+        theme={"primary": "#1F5FA8", "accent": "#2A8C82", "font": "inter", "style": "clinic"},
         services=[
             ("General Consultation", 15, "400"),
             ("Follow-up Visit", 10, "200"),
@@ -85,7 +85,7 @@ DEMOS = [
         name="FlexPhysio",
         phone="+919845098450",
         email="physio.demo@slotease.app",
-        theme={"primary": "#047857", "accent": "#EA580C", "font": "manrope", "style": "wellness"},
+        theme={"primary": "#2F7D5B", "accent": "#C2622D", "font": "manrope", "style": "wellness"},
         services=[
             ("Assessment", 60, "800"),
             ("Physio Session", 45, "600"),

@@ -49,4 +49,12 @@ python -m app.seed_demo   # resets only the 3 demo businesses; safe to re-run
 
 Demo password: `demo1234`. Each business gets 30 days of history and the next 7 days booked.
 
-Frontend instructions will be added as it is built.
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 (style guide at /design)
+npm run build      # type-check + production build
+npx vitest run     # unit tests
+```

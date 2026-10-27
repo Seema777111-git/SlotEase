@@ -32,3 +32,5 @@ Thumbs.db
 # Internal docs stay local
 docs/
 .claude/
+skills-lock.json
+.taste-skill/
