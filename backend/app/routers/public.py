@@ -4,7 +4,7 @@ from datetime import date
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,8 +12,16 @@ from app.database import get_db
 from app.errors import AppError
 from app.models import Business, Service
 from app.schemas.owner import Theme
-from app.schemas.public import PublicBusiness, PublicService, SlotOut, SlotsResponse
-from app.services import owner_service, slots
+from app.schemas.public import (
+    BookingRequest,
+    BookingResponse,
+    NotificationOut,
+    PublicBusiness,
+    PublicService,
+    SlotOut,
+    SlotsResponse,
+)
+from app.services import booking_service, owner_service, slots
 
 router = APIRouter(prefix="/public", tags=["public"])
 
@@ -95,4 +103,37 @@ def public_slots(
             SlotOut(start_time=s.start, end_time=s.end, label=s.start.strftime("%H:%M"))
             for s in found
         ],
+    )
+
+
+@router.post("/{slug}/bookings", status_code=status.HTTP_201_CREATED)
+def create_booking(
+    data: BookingRequest,
+    business: Business = Depends(get_business_by_slug),
+    db: Session = Depends(get_db),
+) -> BookingResponse:
+    service = get_active_service(db, business, data.service_id)
+    result = booking_service.create_booking(db, business, service, data)
+    appt = result.appointment
+    tz = ZoneInfo(business.timezone)
+    when = booking_service.friendly_time(appt.start_time.astimezone(tz))
+    wa_text = (
+        f"Hi {business.name}, I booked {service.name} on {when}.\n"
+        f"Booking ID: {appt.reference}\n"
+        f"Name: {result.customer.name}"
+    )
+    return BookingResponse(
+        booking_id=appt.reference,
+        service=service.name,
+        start_time=appt.start_time.astimezone(tz),
+        end_time=appt.end_time.astimezone(tz),
+        status=appt.status,
+        message=f"Booking confirmed at {business.name}, {when}",
+        business=business.name,
+        customer=result.customer.name,
+        notification=NotificationOut(
+            sent=False,
+            channel="whatsapp_link",
+            whatsapp_url=booking_service.whatsapp_link(business.phone, wa_text),
+        ),
     )

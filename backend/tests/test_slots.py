@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Business, Customer, Service
 from app.services.slots import BOOKING_WINDOW_DAYS, compute_slots
+from tests.conftest import next_weekday
 from tests.factories import make_appointment
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -93,35 +94,6 @@ def test_dst_change_day_uses_real_elapsed_time() -> None:
 
 
 # --- public API -----------------------------------------------------------------------------
-
-
-def next_weekday(weekday: int) -> date:
-    today = datetime.now(IST).date()
-    return today + timedelta(days=(weekday - today.weekday()) % 7 or 7)
-
-
-@pytest.fixture
-def salon(client: TestClient, owner_a: dict) -> dict:
-    """Glow Salon: open Tue with a lunch break; one 30-min Haircut and one 45-min combo."""
-    client.put(
-        f"{API}/working-hours",
-        json={"days": [{"weekday": 1, "sessions": [
-            {"open_time": "10:00", "close_time": "11:00"},
-            {"open_time": "15:00", "close_time": "16:00"},
-        ]}]},
-        headers=owner_a,
-    )  # fmt: skip
-    haircut = client.post(
-        f"{API}/services",
-        json={"name": "Haircut", "duration_min": 30, "price": "300"},
-        headers=owner_a,
-    ).json()
-    combo = client.post(
-        f"{API}/services",
-        json={"name": "Haircut + Beard", "duration_min": 45, "price": "400"},
-        headers=owner_a,
-    ).json()
-    return {"haircut": haircut["id"], "combo": combo["id"], "tuesday": next_weekday(1)}
 
 
 def get_slots(client: TestClient, service_id: int, day: date, slug: str = "glow-salon"):

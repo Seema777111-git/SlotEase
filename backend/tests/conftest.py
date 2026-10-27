@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from app.auth import security
 from app.config import settings
 from app.database import get_db
 from app.main import app
+from tests.factories import IST
 
 if not settings.TEST_DATABASE_URL:
     raise RuntimeError("TEST_DATABASE_URL is not set")
@@ -87,3 +89,32 @@ def owner_a(client: TestClient) -> dict[str, str]:
 def owner_b(client: TestClient) -> dict[str, str]:
     """Auth headers for FlexPhysio's owner (the 'other tenant')."""
     return _register_owner(client, "Flex Physio", "b@flex.in")
+
+
+def next_weekday(weekday: int) -> date:
+    today = datetime.now(IST).date()
+    return today + timedelta(days=(weekday - today.weekday()) % 7 or 7)
+
+
+@pytest.fixture
+def salon(client: TestClient, owner_a: dict) -> dict:
+    """Glow Salon: open Tue with a lunch break; one 30-min Haircut and one 45-min combo."""
+    client.put(
+        "/api/v1/working-hours",
+        json={"days": [{"weekday": 1, "sessions": [
+            {"open_time": "10:00", "close_time": "11:00"},
+            {"open_time": "15:00", "close_time": "16:00"},
+        ]}]},
+        headers=owner_a,
+    )  # fmt: skip
+    haircut = client.post(
+        "/api/v1/services",
+        json={"name": "Haircut", "duration_min": 30, "price": "300"},
+        headers=owner_a,
+    ).json()
+    combo = client.post(
+        "/api/v1/services",
+        json={"name": "Haircut + Beard", "duration_min": 45, "price": "400"},
+        headers=owner_a,
+    ).json()
+    return {"haircut": haircut["id"], "combo": combo["id"], "tuesday": next_weekday(1)}

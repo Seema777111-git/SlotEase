@@ -89,6 +89,7 @@ class Appointment(CreatedAtMixin, Base):
     start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     end_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(12), server_default=AppointmentStatus.BOOKED.value)
+    note: Mapped[str | None] = mapped_column(String(300))  # optional, from the customer
     notify_status: Mapped[str] = mapped_column(
         String(16), server_default=NotifyStatus.NOT_CONFIGURED.value
     )
