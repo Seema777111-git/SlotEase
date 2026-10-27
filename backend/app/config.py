@@ -21,8 +21,6 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173"
     COOKIE_SECURE: bool = False
 
-    RESEND_API_KEY: str = ""
-    EMAIL_FROM: str = ""
 
     @property
     def cors_origins(self) -> list[str]:

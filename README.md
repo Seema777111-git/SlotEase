@@ -28,6 +28,7 @@ cd backend
 python -m venv .venv
 .venv/Scripts/activate          # Windows (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements-dev.txt
+alembic upgrade head            # create / update tables
 uvicorn app.main:app --reload   # http://localhost:8000/health, docs at /docs
 pytest                          # uses TEST_DATABASE_URL
 ruff check .
