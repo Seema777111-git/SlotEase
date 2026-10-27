@@ -122,9 +122,11 @@ def test_working_hours_rules(db: Session) -> None:
         make_hours(db, b, 0, time(18), time(9))
     db.rollback()
     b = make_business(db)
-    make_hours(db, b, 0, time(9), time(18))
-    with pytest.raises(IntegrityError, match="uq_working_hours_business_weekday"):
-        make_hours(db, b, 0, time(10), time(19))
+    make_hours(db, b, 0, time(9), time(13))
+    make_hours(db, b, 0, time(14), time(18))  # second session after a lunch break: fine
+    make_hours(db, b, 1, time(9), time(13))  # same times on another day: fine
+    with pytest.raises(IntegrityError, match="ex_working_hours_no_overlap"):
+        make_hours(db, b, 0, time(12), time(15))
 
 
 def test_duplicate_customer_phone_per_business_rejected(db: Session) -> None:

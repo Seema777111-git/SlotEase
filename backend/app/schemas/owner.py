@@ -114,19 +114,37 @@ class ServiceOut(BaseModel):
 # --- working hours ----------------------------------------------------------------------
 
 
-class DayHours(Strict):
-    weekday: int = Field(ge=0, le=6, description="0 = Monday ... 6 = Sunday")
+MAX_SESSIONS_PER_DAY = 3
+
+
+class TimeRange(Strict):
     open_time: time
     close_time: time
 
     @model_validator(mode="after")
-    def _order(self) -> "DayHours":
+    def _check(self) -> "TimeRange":
         if self.open_time >= self.close_time:
             raise ValueError("Opening time must be before closing time")
         for t in (self.open_time, self.close_time):
             if t.second or t.microsecond or t.minute % 5:
                 raise ValueError("Times must be on a 5-minute mark, e.g. 09:00 or 17:30")
         return self
+
+
+class DayHours(Strict):
+    """Open sessions for one weekday; the gaps between them are breaks."""
+
+    weekday: int = Field(ge=0, le=6, description="0 = Monday ... 6 = Sunday")
+    sessions: list[TimeRange] = Field(min_length=1, max_length=MAX_SESSIONS_PER_DAY)
+
+    @field_validator("sessions")
+    @classmethod
+    def _no_overlap(cls, v: list[TimeRange]) -> list[TimeRange]:
+        v = sorted(v, key=lambda s: s.open_time)
+        for prev, nxt in zip(v, v[1:], strict=False):
+            if nxt.open_time <= prev.close_time:
+                raise ValueError("Sessions must not overlap and need a break between them")
+        return v
 
 
 class WeekHours(Strict):
@@ -142,8 +160,12 @@ class WeekHours(Strict):
         return sorted(v, key=lambda d: d.weekday)
 
 
+class SessionOut(BaseModel):
+    open_time: time
+    close_time: time
+
+
 class DayHoursOut(BaseModel):
     weekday: int
     is_open: bool
-    open_time: time | None = None
-    close_time: time | None = None
+    sessions: list[SessionOut] = []

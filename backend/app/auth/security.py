@@ -11,13 +11,14 @@ from app.config import settings
 from app.errors import AppError
 
 TokenType = Literal["access", "refresh"]
+BCRYPT_ROUNDS = 12  # tests lower this for speed
 
 # Used when the email is unknown so login takes the same time either way.
 _DUMMY_HASH = bcrypt.hashpw(b"not-a-real-password", bcrypt.gensalt()).decode()
 
 
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    return bcrypt.hashpw(password.encode(), bcrypt.gensalt(BCRYPT_ROUNDS)).decode()
 
 
 def verify_password(password: str, password_hash: str | None) -> bool:

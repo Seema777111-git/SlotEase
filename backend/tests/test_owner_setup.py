@@ -157,7 +157,7 @@ def test_business_a_cannot_touch_business_b_services(
 def test_business_a_cannot_touch_business_b_profile_or_hours(
     client: TestClient, owner_a: dict, owner_b: dict
 ) -> None:
-    week = {"days": [{"weekday": 0, "open_time": "09:00", "close_time": "18:00"}]}
+    week = {"days": [day(0, ("09:00", "18:00"))]}
     client.put(f"{API}/working-hours", json=week, headers=owner_b)
 
     client.patch(f"{API}/business", json={"name": "Hacked"}, headers=owner_a)
@@ -171,41 +171,64 @@ def test_business_a_cannot_touch_business_b_profile_or_hours(
 # --- working hours ----------------------------------------------------------------------
 
 
+def day(weekday: int, *sessions: tuple[str, str]) -> dict:
+    return {
+        "weekday": weekday,
+        "sessions": [{"open_time": o, "close_time": c} for o, c in sessions],
+    }
+
+
+CLINIC_DAY = (("09:00", "13:00"), ("14:00", "17:00"), ("18:00", "21:00"))  # lunch + evening break
+SALON_DAY = (("10:00", "14:00"), ("15:00", "20:00"))  # lunch break
+
+
 def test_new_business_is_closed_all_week(client: TestClient, owner_a: dict) -> None:
     week = client.get(f"{API}/working-hours", headers=owner_a).json()
     assert [d["weekday"] for d in week] == list(range(7))
-    assert all(d["is_open"] is False for d in week)
+    assert all(d["is_open"] is False and d["sessions"] == [] for d in week)
+
+
+def test_clinic_day_with_lunch_and_evening_break(client: TestClient, owner_a: dict) -> None:
+    res = client.put(f"{API}/working-hours", json={"days": [day(0, *CLINIC_DAY)]}, headers=owner_a)
+    assert res.status_code == 200
+    monday = res.json()[0]
+    assert monday["is_open"] is True
+    assert [(s["open_time"], s["close_time"]) for s in monday["sessions"]] == [
+        ("09:00:00", "13:00:00"), ("14:00:00", "17:00:00"), ("18:00:00", "21:00:00"),
+    ]  # fmt: skip
+
+
+def test_sessions_are_returned_sorted(client: TestClient, owner_a: dict) -> None:
+    unsorted = day(2, ("15:00", "20:00"), ("10:00", "14:00"))
+    week = client.put(f"{API}/working-hours", json={"days": [unsorted]}, headers=owner_a).json()
+    assert [s["open_time"] for s in week[2]["sessions"]] == ["10:00:00", "15:00:00"]
 
 
 def test_put_working_hours_replaces_week(client: TestClient, owner_a: dict) -> None:
-    first = {
-        "days": [{"weekday": d, "open_time": "10:00", "close_time": "20:00"} for d in range(1, 7)]
-    }
-    res = client.put(f"{API}/working-hours", json=first, headers=owner_a)
-    assert res.status_code == 200
-    week = res.json()
-    assert week[0] == {"weekday": 0, "is_open": False, "open_time": None, "close_time": None}
-    assert week[6] == {
-        "weekday": 6, "is_open": True, "open_time": "10:00:00", "close_time": "20:00:00",
-    }  # fmt: skip
+    salon_week = {"days": [day(d, *SALON_DAY) for d in range(1, 7)]}
+    week = client.put(f"{API}/working-hours", json=salon_week, headers=owner_a).json()
+    assert week[0] == {"weekday": 0, "is_open": False, "sessions": []}
+    assert len(week[6]["sessions"]) == 2
 
-    second = {"days": [{"weekday": 0, "open_time": "09:00", "close_time": "13:00"}]}
-    week = client.put(f"{API}/working-hours", json=second, headers=owner_a).json()
+    week = client.put(
+        f"{API}/working-hours", json={"days": [day(0, ("09:00", "13:00"))]}, headers=owner_a
+    ).json()
     assert [d["is_open"] for d in week] == [True, False, False, False, False, False, False]
 
 
 @pytest.mark.parametrize(
     "days",
     [
-        [{"weekday": 7, "open_time": "09:00", "close_time": "18:00"}],
-        [{"weekday": 0, "open_time": "18:00", "close_time": "09:00"}],
-        [{"weekday": 0, "open_time": "09:00", "close_time": "09:00"}],
-        [{"weekday": 0, "open_time": "09:07", "close_time": "18:00"}],
-        [
-            {"weekday": 0, "open_time": "09:00", "close_time": "12:00"},
-            {"weekday": 0, "open_time": "13:00", "close_time": "18:00"},
-        ],
-        [{"weekday": 0, "open_time": "nine", "close_time": "18:00"}],
+        [day(7, ("09:00", "18:00"))],
+        [day(0, ("18:00", "09:00"))],
+        [day(0, ("09:00", "09:00"))],
+        [day(0, ("09:07", "18:00"))],
+        [day(0, ("09:00", "13:00"), ("12:00", "18:00"))],  # overlap
+        [day(0, ("09:00", "13:00"), ("13:00", "18:00"))],  # no actual break
+        [day(0, ("08:00", "09:00"), ("10:00", "11:00"), ("12:00", "13:00"), ("14:00", "15:00"))],
+        [{"weekday": 0, "sessions": []}],
+        [day(0, ("09:00", "12:00")), day(0, ("13:00", "18:00"))],  # weekday twice
+        [day(0, ("nine", "18:00"))],
     ],
 )
 def test_working_hours_validation(client: TestClient, owner_a: dict, days: list) -> None:

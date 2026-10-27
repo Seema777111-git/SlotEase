@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
+from app.auth import security
 from app.config import settings
 from app.database import get_db
 from app.main import app
@@ -16,6 +17,7 @@ if not settings.TEST_DATABASE_URL:
     raise RuntimeError("TEST_DATABASE_URL is not set")
 
 TEST_URL = settings.TEST_DATABASE_URL
+security.BCRYPT_ROUNDS = 4  # production uses 12; tests only need valid hashes
 test_engine = create_engine(TEST_URL, pool_pre_ping=True)
 TestSession = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
 

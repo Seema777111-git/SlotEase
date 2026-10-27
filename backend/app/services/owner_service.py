@@ -10,6 +10,7 @@ from app.schemas.owner import (
     DayHoursOut,
     ServiceCreate,
     ServiceUpdate,
+    SessionOut,
     WeekHours,
 )
 
@@ -90,24 +91,32 @@ def delete_service(db: Session, owner: User, service_id: int) -> None:
 
 
 def get_week(db: Session, owner: User) -> list[DayHoursOut]:
-    rows = {
-        wh.weekday: wh
-        for wh in db.scalars(
-            select(WorkingHours).where(WorkingHours.business_id == owner.business_id)
-        )
-    }
-    return [
-        DayHoursOut(
-            weekday=d, is_open=True, open_time=rows[d].open_time, close_time=rows[d].close_time
-        )
-        if d in rows
-        else DayHoursOut(weekday=d, is_open=False)
-        for d in range(7)
-    ]
+    return week_for_business(db, owner.business_id)
+
+
+def week_for_business(db: Session, business_id: int) -> list[DayHoursOut]:
+    rows = db.scalars(
+        select(WorkingHours)
+        .where(WorkingHours.business_id == business_id)
+        .order_by(WorkingHours.weekday, WorkingHours.open_time)
+    )
+    sessions: dict[int, list[SessionOut]] = {d: [] for d in range(7)}
+    for wh in rows:
+        sessions[wh.weekday].append(SessionOut(open_time=wh.open_time, close_time=wh.close_time))
+    return [DayHoursOut(weekday=d, is_open=bool(s), sessions=s) for d, s in sessions.items()]
 
 
 def replace_week(db: Session, owner: User, data: WeekHours) -> list[DayHoursOut]:
     db.execute(delete(WorkingHours).where(WorkingHours.business_id == owner.business_id))
-    db.add_all(WorkingHours(business_id=owner.business_id, **day.model_dump()) for day in data.days)
+    db.add_all(
+        WorkingHours(
+            business_id=owner.business_id,
+            weekday=day.weekday,
+            open_time=s.open_time,
+            close_time=s.close_time,
+        )
+        for day in data.days
+        for s in day.sessions
+    )
     db.commit()
     return get_week(db, owner)
