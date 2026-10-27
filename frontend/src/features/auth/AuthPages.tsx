@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../api/auth'
 import { toApiError } from '../../api/client'
 import { Button } from '../../components/ui/Button'
@@ -30,16 +30,15 @@ function AuthShell({ title, lead, children, footer }: { title: string; lead: str
   )
 }
 
-function useRedirectIfSignedIn() {
+/** Already signed in? Go where the visitor was heading (a new owner starts by adding services). */
+function useRedirectIfSignedIn(fallback = '/dashboard') {
   const { status } = useAuth()
   const [params] = useSearchParams()
-  return status === 'signed-in' ? <Navigate to={params.get('next') || '/dashboard'} replace /> : null
+  return status === 'signed-in' ? <Navigate to={params.get('next') || fallback} replace /> : null
 }
 
 export function LoginPage() {
   const { login } = useAuth()
-  const navigate = useNavigate()
-  const [params] = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -52,8 +51,7 @@ export function LoginPage() {
     setBusy(true)
     setError(null)
     try {
-      await login(creds.email, creds.password)
-      navigate(params.get('next') || '/dashboard', { replace: true })
+      await login(creds.email, creds.password) // the signed-in redirect above takes over
     } catch (err) {
       setError(toApiError(err).message)
     } finally {
@@ -104,12 +102,11 @@ const TIMEZONES = [
 
 export function RegisterPage() {
   const { register } = useAuth()
-  const navigate = useNavigate()
   const [form, setForm] = useState({ business_name: '', phone: '', email: '', password: '', timezone: 'Asia/Kolkata' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const redirect = useRedirectIfSignedIn()
+  const redirect = useRedirectIfSignedIn('/dashboard/services')
   if (redirect) return redirect
 
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -120,8 +117,7 @@ export function RegisterPage() {
     setError(null)
     setErrors({})
     try {
-      await register(form)
-      navigate('/dashboard/services', { replace: true })
+      await register(form) // the signed-in redirect sends a new owner to Services
     } catch (err) {
       const apiErr = toApiError(err)
       if (apiErr.code === 'VALIDATION_ERROR') setErrors(apiErr.fields)

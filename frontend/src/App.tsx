@@ -7,15 +7,11 @@ import { RequireOwner } from './features/dashboard/DashboardLayout'
 const DesignSystem = lazy(() => import('./pages/DesignSystem'))
 const BookingPage = lazy(() => import('./features/booking/BookingPage'))
 const TodayPage = lazy(() => import('./features/dashboard/TodayPage'))
-
-function Soon({ title }: { title: string }) {
-  return (
-    <div className="mx-auto max-w-[1152px]">
-      <h1 className="text-[24px] leading-8 font-bold">{title}</h1>
-      <p className="mt-1 text-[16px] text-muted">This screen is being built next.</p>
-    </div>
-  )
-}
+const WeekPage = lazy(() => import('./features/dashboard/WeekPage'))
+const StatsPage = lazy(() => import('./features/dashboard/StatsPage'))
+const ServicesPage = lazy(() => import('./features/dashboard/ServicesPage'))
+const HoursPage = lazy(() => import('./features/dashboard/HoursPage'))
+const SettingsPage = lazy(() => import('./features/dashboard/SettingsPage'))
 
 export default function App() {
   return (
@@ -27,11 +23,11 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/dashboard" element={<RequireOwner />}>
               <Route index element={<TodayPage />} />
-              <Route path="week" element={<Soon title="Week" />} />
-              <Route path="stats" element={<Soon title="Stats" />} />
-              <Route path="services" element={<Soon title="Services" />} />
-              <Route path="hours" element={<Soon title="Working hours" />} />
-              <Route path="settings" element={<Soon title="Settings" />} />
+              <Route path="week" element={<WeekPage />} />
+              <Route path="stats" element={<StatsPage />} />
+              <Route path="services" element={<ServicesPage />} />
+              <Route path="hours" element={<HoursPage />} />
+              <Route path="settings" element={<SettingsPage />} />
             </Route>
             <Route path="/design" element={<DesignSystem />} />
             <Route path="/:slug" element={<BookingPage />} />

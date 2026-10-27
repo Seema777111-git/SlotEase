@@ -99,3 +99,50 @@ export function useSetStatus() {
     },
   })
 }
+
+// --- setup mutations ---------------------------------------------------------------------------
+
+export interface ServiceInput {
+  name: string
+  duration_min: number
+  price: string
+  is_active?: boolean
+}
+
+export function useSaveService() {
+  const qc = useQueryClient()
+  return useMutation<OwnerService, ApiError, { id?: number; data: Partial<ServiceInput> }>({
+    mutationFn: ({ id, data }) => call(id ? api.patch(`/services/${id}`, data) : api.post('/services', data)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ownerKeys.services }),
+  })
+}
+
+export function useDeleteService() {
+  const qc = useQueryClient()
+  return useMutation<void, ApiError, number>({
+    mutationFn: (id) => call(api.delete(`/services/${id}`)),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ownerKeys.services }),
+  })
+}
+
+export interface WeekInput {
+  days: { weekday: number; sessions: { open_time: string; close_time: string }[] }[]
+}
+
+export function useSaveHours() {
+  const qc = useQueryClient()
+  return useMutation<DayHours[], ApiError, WeekInput>({
+    mutationFn: (body) => call(api.put('/working-hours', body)),
+    onSuccess: (data) => qc.setQueryData(ownerKeys.hours, data),
+  })
+}
+
+export type BusinessUpdate = Partial<Pick<BusinessProfile, 'name' | 'slug' | 'phone' | 'timezone'>> & { theme?: Theme }
+
+export function useSaveBusiness() {
+  const qc = useQueryClient()
+  return useMutation<BusinessProfile, ApiError, BusinessUpdate>({
+    mutationFn: (body) => call(api.patch('/business', body)),
+    onSuccess: (data) => qc.setQueryData(ownerKeys.business, data),
+  })
+}
