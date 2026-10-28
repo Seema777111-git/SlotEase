@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.prod.example
 
 # Python
 __pycache__/
@@ -34,3 +35,6 @@ docs/
 .claude/
 skills-lock.json
 .taste-skill/
+
+# Database backups stay on the server
+backups/

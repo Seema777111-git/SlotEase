@@ -1,0 +1,99 @@
+# Production stack: Postgres + API + Caddy (static site, /api proxy, automatic HTTPS) + backups.
+# Run:  docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+name: slotease-prod
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # no published port: only the backend can reach the database
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}
+      ENVIRONMENT: production
+      CORS_ORIGINS: ${PUBLIC_URL}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      RATE_LIMIT_ENABLED: "true"
+      WEB_WORKERS: ${WEB_WORKERS:-2}
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+  # Daily logical backup at 02:30 (server time), keeping the last 14.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          now=$$(date +%H%M)
+          if [ "$$now" = "0230" ] || [ ! -f /backups/.first ]; then
+            f=/backups/slotease-$$(date +%Y%m%d-%H%M).dump
+            pg_dump -h db -U ${POSTGRES_USER} -d ${POSTGRES_DB} -Fc -f "$$f" && echo "backup $$f" && touch /backups/.first
+            ls -1t /backups/*.dump 2>/dev/null | tail -n +15 | xargs -r rm --
+            sleep 60
+          fi
+          sleep 30
+        done
+
+  # Nightly demo reset at 03:00 so visitors always find the demo in shape.
+  demo-reset:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        sleep 20
+        python -m app.seed_demo
+        while true; do
+          [ "$$(date +%H%M)" = "0300" ] && python -m app.seed_demo && sleep 60
+          sleep 30
+        done
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

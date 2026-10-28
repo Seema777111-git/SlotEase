@@ -178,7 +178,7 @@
 /* the app fragment keeps the product's own look (DM Sans, white panel, 1px lines) */
 .lp-app {
   grid-column: 5 / 9; width: 100%; max-width: 400px; justify-self: center; min-height: 640px;
-  background: #fff; color: #111827; font-family: "DM Sans", system-ui, sans-serif; font-size: 14px; line-height: 20px;
+  background: #fff; color: #111827; font-family: "DM Sans Variable", "DM Sans", system-ui, sans-serif; font-size: 14px; line-height: 20px;
   border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 16px;
   --a: #b8336a; --a-soft: #fbf1f5;
 }

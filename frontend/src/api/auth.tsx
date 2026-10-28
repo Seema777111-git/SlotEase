@@ -44,6 +44,14 @@ export interface RegisterInput {
 }
 
 let accessToken: string | null = null
+
+// Not a credential: just remembers that this browser has an owner session worth restoring,
+// so customers on public pages never trigger a refresh call (and a 401) on every visit.
+const SESSION_HINT = 'slotease_has_session'
+const hint = {
+  get: () => { try { return localStorage.getItem(SESSION_HINT) === '1' } catch { return false } },
+  set: (on: boolean) => { try { if (on) localStorage.setItem(SESSION_HINT, '1'); else localStorage.removeItem(SESSION_HINT) } catch { /* private mode */ } },
+}
 let refreshing: Promise<string | null> | null = null
 
 async function refreshAccess(): Promise<TokenResponse | null> {
@@ -98,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const accept = useCallback((data: TokenResponse) => {
     accessToken = data.access_token
+    hint.set(true)
     setUser(data.user)
     setBusiness(data.business)
     setStatus('signed-in')
@@ -105,6 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signedOut = useCallback(() => {
     accessToken = null
+    hint.set(false)
     setUser(null)
     setBusiness(null)
     setStatus('signed-out')
@@ -113,10 +123,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
-    void refreshAccess().then((data) => {
+    const restore = hint.get() ? refreshAccess() : Promise.resolve(null)
+    void restore.then((data) => {
       if (cancelled) return
       if (data) accept(data)
-      else setStatus('signed-out')
+      else signedOut()
     })
     window.addEventListener('slotease:signed-out', signedOut)
     return () => {

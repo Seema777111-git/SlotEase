@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SplitFlapBoard, type BoardDay } from './SplitFlapBoard'
+import '@fontsource/bebas-neue/latin-400.css'
+import '@fontsource/eb-garamond/latin-400.css'
+import '@fontsource/eb-garamond/latin-500.css'
+import '@fontsource/eb-garamond/latin-400-italic.css'
 import './landing.css'
 
 /**
@@ -131,20 +135,7 @@ function useReveal() {
   }, [])
 }
 
-function useFonts() {
-  useEffect(() => {
-    const id = 'lp-fonts'
-    if (document.getElementById(id)) return
-    const link = document.createElement('link')
-    link.id = id
-    link.rel = 'stylesheet'
-    link.href = 'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap'
-    document.head.appendChild(link)
-  }, [])
-}
-
 export default function LandingPage() {
-  useFonts()
   useReveal()
   useEffect(() => {
     document.title = 'SlotEase · Online booking for salons, clinics and physio'
@@ -290,10 +281,10 @@ export default function LandingPage() {
         ))}
       </section>
 
-      <Link to="/register" className="lp-cta" aria-label="Start: create your booking page">
+      <Link to="/register" className="lp-cta">
         <span className="lp-cta-note">Create your booking page. It takes about five minutes.</span>
         <svg className="lp-cta-arrow" viewBox="0 0 48 48" aria-hidden><path d="M12 36 36 12M16 12h20v20" fill="none" stroke="currentColor" strokeWidth="4" /></svg>
-        <span className="lp-cta-word" aria-hidden>START</span>
+        <span className="lp-cta-word">START</span>
       </Link>
 
       <footer className="lp-footer">

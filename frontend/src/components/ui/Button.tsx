@@ -1,5 +1,4 @@
-import { motion, useReducedMotion, type HTMLMotionProps } from 'framer-motion'
-import { forwardRef, type ReactNode } from 'react'
+import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 
 type Variant = 'primary' | 'accent' | 'secondary' | 'text' | 'danger'
@@ -20,8 +19,7 @@ const SIZES: Record<Size, string> = {
   lg: 'h-12 px-5 text-[16px]', // 48px: the booking action on a phone
 }
 
-export interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
-  children?: ReactNode
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
   size?: Size
   loading?: boolean
@@ -31,17 +29,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   { variant = 'primary', size = 'md', loading = false, disabled, className, children, ...rest },
   ref,
 ) {
-  const reduce = useReducedMotion()
   return (
-    <motion.button
+    <button
       ref={ref}
-      whileTap={reduce || disabled || loading ? undefined : { scale: 0.97 }}
-      transition={{ duration: 0.12 }}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
         'inline-flex select-none items-center justify-center gap-2 rounded-control font-medium whitespace-nowrap',
-        'transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60',
+        'transition-[color,background-color,transform] duration-150 enabled:active:scale-[0.97] motion-reduce:transform-none',
+        'disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],
         SIZES[size],
         className,
@@ -50,6 +46,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     >
       {loading ? <span className="inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden /> : null}
       {children}
-    </motion.button>
+    </button>
   )
 })

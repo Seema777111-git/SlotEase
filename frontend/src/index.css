@@ -40,7 +40,7 @@
   --control-height: 32px;
   --field-height: 40px;
 
-  --font: "DM Sans", Inter, system-ui, sans-serif;
+  --font: "DM Sans Variable", "DM Sans", Inter, system-ui, sans-serif;
   --brand-font: var(--font); /* a business's own face: its name only */
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
