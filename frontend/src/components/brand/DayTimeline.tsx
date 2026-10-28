@@ -28,10 +28,10 @@ const toMin = (hhmm: string): number => {
 }
 
 const KIND: Record<AppointmentStatus, string> = {
-  booked: 'bg-accent text-white',
+  booked: 'bg-accent-track text-accent-ink font-semibold',
   completed: 'bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]',
   no_show: 'bg-surface text-[var(--pill-negative-ink)] ring-1 ring-inset ring-negative',
-  cancelled: 'bg-transparent text-muted outline-1 outline-dashed -outline-offset-1 outline-control',
+  cancelled: 'bg-surface text-[#4b4b63] outline-1 outline-dashed -outline-offset-1 outline-control',
 }
 
 export function DayTimeline({

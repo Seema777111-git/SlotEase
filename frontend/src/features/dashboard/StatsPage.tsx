@@ -126,8 +126,8 @@ function WeekdayList({ stats }: { stats: MonthStats }) {
             <span className={w.name === stats.busiest_day ? 'font-medium' : 'text-muted'}>{w.name}</span>
             <span className="font-medium">{w.bookings}</span>
           </span>
-          <span className="h-1 rounded-full bg-raised">
-            <span className="block h-1 rounded-full" style={{ width: `${(w.bookings / max) * 100}%`, background: w.name === stats.busiest_day ? 'var(--accent)' : '#9ca3af' }} />
+          <span className="h-2 rounded-full bg-raised">
+            <span className="block h-2 rounded-full" style={{ width: `${(w.bookings / max) * 100}%`, background: w.name === stats.busiest_day ? 'var(--accent)' : '#c9c8f7' }} />
           </span>
         </li>
       ))}

@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react'
+import { useAuth } from '../../api/auth'
 
-/** The title row every dashboard screen shares: a noun h1, one line about the data, actions right. */
+/** The title panel every dashboard screen shares: the landing page's colour field, a noun h1, one line about the data, actions. */
 export function PageTitle({ title, lead, actions }: { title: string; lead?: ReactNode; actions?: ReactNode }) {
+  const { business } = useAuth()
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-[24px] leading-8 font-bold sm:text-title">{title}</h1>
-        {lead ? <p className="text-[16px] text-muted">{lead}</p> : null}
+    <section className="ds-hero ds-hero-page">
+      <div className="flex min-w-0 flex-col gap-1">
+        {business ? <p className="text-[14px] font-bold text-[#3f3fb0]">{business.name}</p> : null}
+        <h1 className="text-[26px] leading-tight sm:text-title">{title}</h1>
+        {lead ? <p className="ds-hero-sub text-[15px]">{lead}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </div>
+      {actions ? <div className="ds-hero-actions flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </section>
   )
 }

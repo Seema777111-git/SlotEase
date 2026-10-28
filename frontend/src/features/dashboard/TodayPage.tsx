@@ -5,7 +5,6 @@ import { useAppointments, useMonthStats, useSetStatus, useWorkingHours, type App
 import { DayTimeline } from '../../components/brand/DayTimeline'
 import { Button } from '../../components/ui/Button'
 import { Icon } from '../../components/ui/Icon'
-import { KpiStrip } from '../../components/ui/KpiStrip'
 import { Panel, PanelHeader } from '../../components/ui/Panel'
 import { StatusPill, type AppointmentStatus } from '../../components/ui/Pill'
 import { EmptyState, ErrorBlock, Skeleton } from '../../components/ui/States'
@@ -16,6 +15,24 @@ import { longDate, nextDays, todayIn } from '../booking/dates'
 
 const hhmmIn = (iso: string, timeZone: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso))
+
+function greeting(hhmm: string): string {
+  const h = Number(hhmm.slice(0, 2))
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('')
+
+function minutesUntil(iso: string, now: Date): string {
+  const min = Math.max(0, Math.round((new Date(iso).getTime() - now.getTime()) / 60_000))
+  return min < 60 ? `in ${min} min` : `in ${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ''}`.trim()
+}
 
 function shiftDay(iso: string, days: number): string {
   const [y, m, d] = iso.split('-').map(Number)
@@ -50,50 +67,83 @@ export default function TodayPage() {
         ? `Next: ${formatTime(upcoming[0].start_time, tz)} ${upcoming[0].customer.name}, ${upcoming[0].service.name}. ${upcoming.length} still to come.`
         : `${list.data.summary.bookings} bookings${list.data.summary.no_shows ? `, ${list.data.summary.no_shows} no-show${list.data.summary.no_shows > 1 ? 's' : ''}` : ''}.`
 
+  const next = isToday ? upcoming[0] : undefined
+  const kpis = list.data
+    ? [
+        { tint: 'ds-tint-violet', label: isToday ? 'Bookings today' : 'Bookings', value: list.data.summary.bookings, caption: 'cancellations not counted' },
+        { tint: 'ds-tint-peach', label: 'No-shows', value: list.data.summary.no_shows, caption: `of ${list.data.summary.bookings} bookings`, negative: list.data.summary.no_shows > 0 },
+        { tint: 'ds-tint-mint', label: 'Est. revenue', value: formatMoney(list.data.summary.estimated_revenue), caption: 'completed + still booked' },
+        {
+          tint: 'ds-tint-pink',
+          label: 'No-show rate, this month',
+          value: stats.data ? formatPercent(stats.data.no_show_rate) : '—',
+          caption: stats.data ? `${stats.data.bookings} bookings so far` : 'loading',
+        },
+      ]
+    : null
+
   return (
-    <div className="mx-auto flex max-w-[1152px] flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[24px] leading-8 font-bold sm:text-title">{isToday ? 'Today' : longDate(day).split(',')[0]}</h1>
-          <p className="text-[16px] text-muted">
-            {longDate(day)}
-            {finding ? <> · {finding}</> : null}
-          </p>
+    <div className="mx-auto flex max-w-[1180px] flex-col gap-5">
+      <section className="ds-hero" aria-labelledby="today-title">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <p className="text-[14px] font-bold text-[#3f3fb0]">{isToday ? `${greeting(nowHHMM)}, ${business!.name}` : business!.name}</p>
+            <h1 id="today-title">{isToday ? 'Today' : longDate(day).split(',')[0]}</h1>
+            <p className="ds-hero-sub text-[15px]">
+              {longDate(day)}
+              {next ? <> · {upcoming.length} still to come.</> : finding ? <> · {finding}</> : null}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" size="sm" aria-label="Previous day" className="ds-glass h-[38px]" onClick={() => setDay((d) => shiftDay(d, -1))}>
+              <Icon name="left" />
+            </Button>
+            <Button variant="secondary" size="sm" disabled={isToday} className="ds-glass h-[38px]" onClick={() => setDay(today)}>
+              Today
+            </Button>
+            <Button variant="secondary" size="sm" aria-label="Next day" className="ds-glass h-[38px]" onClick={() => setDay((d) => shiftDay(d, 1))}>
+              <Icon name="right" />
+            </Button>
+            <CopyLinkButton slug={business!.slug} />
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" aria-label="Previous day" onClick={() => setDay((d) => shiftDay(d, -1))}>
-            <Icon name="left" />
-          </Button>
-          <Button variant="secondary" size="sm" disabled={isToday} onClick={() => setDay(today)}>
-            Today
-          </Button>
-          <Button variant="secondary" size="sm" aria-label="Next day" onClick={() => setDay((d) => shiftDay(d, 1))}>
-            <Icon name="right" />
-          </Button>
-          <CopyLinkButton slug={business!.slug} />
-        </div>
-      </div>
+        {next ? (
+          <div className="ds-next" aria-label="Next appointment">
+            <p className="ds-next-label">NEXT UP</p>
+            <div className="mt-1.5 flex items-center justify-between gap-3">
+              <p className="truncate text-[22px] font-extrabold tracking-[-0.02em]">
+                {formatTime(next.start_time, tz)} · {next.customer.name}
+              </p>
+              <span className="ds-next-in">{minutesUntil(next.start_time, now)}</span>
+            </div>
+            <p className="mt-1 mb-3.5 text-[14px] text-muted">
+              {next.service.name} · {formatMoney(next.service.price)}
+            </p>
+            <div className="flex gap-2">
+              <a href={next.whatsapp_url} target="_blank" rel="noopener noreferrer" className="ds-wa flex h-10 flex-1 items-center justify-center gap-2 rounded-control text-[13px] font-bold">
+                <Icon name="whatsapp" />
+                WhatsApp
+              </a>
+              <a href={`tel:${next.customer.phone}`} className="flex h-10 flex-1 items-center justify-center rounded-control border border-control bg-surface text-[13px] font-bold hover:bg-raised">
+                Call {next.customer.name.split(' ')[0]}
+              </a>
+            </div>
+          </div>
+        ) : null}
+      </section>
 
       {list.isPending ? (
         <Skeleton className="h-[106px] w-full rounded-card" />
-      ) : list.data ? (
-        <KpiStrip
-          items={[
-            { label: isToday ? 'Bookings today' : 'Bookings', value: list.data.summary.bookings, caption: 'cancellations not counted' },
-            {
-              label: 'No-shows',
-              value: list.data.summary.no_shows,
-              tone: list.data.summary.no_shows ? 'negative' : 'default',
-              caption: `of ${list.data.summary.bookings} bookings`,
-            },
-            { label: 'Est. revenue', value: formatMoney(list.data.summary.estimated_revenue), caption: 'completed + still booked' },
-            {
-              label: 'No-show rate, this month',
-              value: stats.data ? formatPercent(stats.data.no_show_rate) : '—',
-              caption: stats.data ? `${stats.data.bookings} bookings so far` : 'loading',
-            },
-          ]}
-        />
+      ) : kpis ? (
+        <dl className="ds-kpis">
+          {kpis.map((k) => (
+            <div key={k.label} className={cn('ds-kpi', k.tint)}>
+              <dt>{k.label}</dt>
+              <dd className={cn('ds-kpi-value num', k.negative ? 'text-[#b4380e]' : 'text-ink')}>{k.value}</dd>
+              <dd className="ds-kpi-cap">{k.caption}</dd>
+            </div>
+          ))}
+        </dl>
       ) : null}
 
       <Panel>
@@ -147,8 +197,8 @@ export default function TodayPage() {
           </div>
         ) : (
           <ul className="pb-2">
-            {appts.map((a) => (
-              <AppointmentRow key={a.id} appt={a} tz={tz} canFix={isToday} now={now} />
+            {appts.map((a, i) => (
+              <AppointmentRow key={a.id} appt={a} tz={tz} canFix={isToday} now={now} tone={i % 5} />
             ))}
           </ul>
         )}
@@ -157,7 +207,7 @@ export default function TodayPage() {
   )
 }
 
-function AppointmentRow({ appt, tz, canFix, now }: { appt: Appointment; tz: string; canFix: boolean; now: Date }) {
+function AppointmentRow({ appt, tz, canFix, now, tone }: { appt: Appointment; tz: string; canFix: boolean; now: Date; tone: number }) {
   const setStatus = useSetStatus()
   const [error, setError] = useState<string | null>(null)
   const started = new Date(appt.start_time) <= now
@@ -167,22 +217,28 @@ function AppointmentRow({ appt, tz, canFix, now }: { appt: Appointment; tz: stri
       { onError: (e: ApiError) => setError(e.message), onSuccess: () => setError(null) },
     )
   const busy = setStatus.isPending
+  const happening = appt.status === 'booked' && started && new Date(appt.end_time) > now
 
   return (
-    <li className="border-t border-rule px-5 py-3 first:border-t-0">
-      <div className="grid grid-cols-[64px_1fr_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[72px_minmax(0,1.2fr)_minmax(0,1fr)_88px_96px_auto]">
-        <span className="text-[15px] font-medium">{formatTime(appt.start_time, tz)}</span>
-        <span className="min-w-0">
-          <span className="block truncate font-medium">{appt.customer.name}</span>
+    <li className={cn('ds-row border-t border-rule px-5 py-3 first:border-t-0', `ds-row-${appt.status}`, happening && 'ds-row-now')}>
+      <div className="grid grid-cols-[64px_1fr_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[84px_minmax(0,1.2fr)_minmax(0,1fr)_72px_104px_250px]">
+        <span className="text-[15px] font-bold">{formatTime(appt.start_time, tz)}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <span className={cn('ds-av max-sm:hidden', `ds-av-${tone}`)} aria-hidden>
+            {initials(appt.customer.name)}
+          </span>
+          <span className="min-w-0">
+          <span className="block truncate font-bold">{appt.customer.name}</span>
           <a href={`tel:${appt.customer.phone}`} className="block text-small text-muted hover:text-ink">
             {appt.customer.phone.replace(/^\+91/, '+91 ')}
           </a>
+          </span>
         </span>
         <span className="min-w-0 text-muted max-md:col-start-2 max-md:row-start-2">
           <span className="block truncate">{appt.service.name}</span>
           {appt.note ? <span className="block truncate text-small">“{appt.note}”</span> : null}
         </span>
-        <span className="text-right max-md:hidden">{formatMoney(appt.service.price)}</span>
+        <span className="text-right font-semibold max-md:hidden">{formatMoney(appt.service.price)}</span>
         <span className="text-right max-md:col-start-3 max-md:row-start-1">
           <StatusPill status={appt.status} />
         </span>

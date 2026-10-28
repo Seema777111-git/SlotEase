@@ -8,6 +8,8 @@ import { Icon, type IconName } from '../../components/ui/Icon'
 import { Skeleton } from '../../components/ui/States'
 import { applyBrand } from '../../lib/brand'
 import { cn } from '../../lib/cn'
+import '@fontsource-variable/plus-jakarta-sans'
+import './dashboard.css'
 
 export const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/dashboard', label: 'Today', icon: 'today', end: true },
@@ -44,21 +46,21 @@ function DashboardLayout() {
   }, [current, business.name])
 
   return (
-    <div className="num min-h-dvh bg-ground lg:grid lg:grid-cols-[var(--sidebar-width)_1fr]">
+    <div className="ds num min-h-dvh bg-ground lg:grid lg:grid-cols-[248px_1fr]">
       {/* Desktop: labelled sidebar on the page ground (open-plane shell) */}
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border lg:flex">
+      <aside className="ds-side sticky top-0 hidden h-dvh flex-col lg:flex">
         <SidebarContent />
       </aside>
 
       {/* Phone and tablet: a 48px bar with the screen's name and a menu */}
-      <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-border bg-surface px-4 lg:hidden">
-        <Wordmark name={business.name} logoUrl={business.theme?.logo_url} />
+      <header className="ds-side sticky top-0 z-20 flex h-14 items-center justify-between px-4 lg:hidden">
+        <Wordmark name={business.name} logoUrl={business.theme?.logo_url} className="[&>span:last-child]:text-white" />
         <button
           type="button"
           onClick={() => setMenuOpen(true)}
           aria-label="Open menu"
           aria-expanded={menuOpen}
-          className="grid size-11 place-items-center rounded-control text-muted hover:bg-raised"
+          className="grid size-11 place-items-center rounded-control text-white hover:bg-white/10"
         >
           <Icon name="menu" className="size-5" />
         </button>
@@ -73,10 +75,10 @@ function DashboardLayout() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduce ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-30 flex flex-col bg-surface lg:hidden"
+            className="ds-side fixed inset-0 z-30 flex flex-col lg:hidden"
           >
             <div className="flex h-12 items-center justify-end px-4">
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="grid size-11 place-items-center rounded-control text-muted hover:bg-raised">
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="grid size-11 place-items-center rounded-control text-white hover:bg-white/10">
                 <Icon name="close" className="size-5" />
               </button>
             </div>
@@ -96,12 +98,12 @@ function SidebarContent({ large = false, onNavigate }: { large?: boolean; onNavi
   const { business: session, user, logout } = useAuth()
   const profile = useBusinessProfile()
   const business = profile.data ?? session!
-  const row = large ? 'h-12 text-[16px]' : 'h-8 text-body'
+  const row = large ? 'h-12 text-[16px]' : 'h-[42px] text-[14px]'
   return (
     <div className="flex flex-1 flex-col gap-6 px-3 pt-4 pb-4">
       <div className="flex flex-col gap-1 px-2">
-        <Wordmark name={business.name} logoUrl={business.theme?.logo_url} />
-        <span className="pl-11 text-small text-muted">SlotEase · {business.plan} plan</span>
+        <Wordmark name={business.name} logoUrl={business.theme?.logo_url} className="[&>span:last-child]:text-white" />
+        <span className="ds-side-sub pl-11 text-small">SlotEase · {business.plan} plan</span>
       </div>
       <nav aria-label="Dashboard" className="flex flex-col gap-0.5">
         {NAV.map((n) => (
@@ -112,15 +114,15 @@ function SidebarContent({ large = false, onNavigate }: { large?: boolean; onNavi
             onClick={onNavigate}
             className={({ isActive }) =>
               cn(
-                'flex items-center gap-2.5 rounded-[8px] px-2.5 transition-colors',
+                'ds-nav flex items-center gap-3 rounded-[12px] px-3 font-semibold transition-colors',
                 row,
-                isActive ? 'bg-accent-soft font-medium text-accent-ink' : 'text-[#4b5563] hover:bg-raised',
+                isActive && 'ds-nav-on',
               )
             }
           >
-            {({ isActive }) => (
+            {() => (
               <>
-                <span className={isActive ? 'text-accent' : 'text-[#6b7280]'}>
+                <span className="ds-nav-icon">
                   <Icon name={n.icon} />
                 </span>
                 {n.label}
@@ -130,14 +132,14 @@ function SidebarContent({ large = false, onNavigate }: { large?: boolean; onNavi
         ))}
       </nav>
       <div className="mt-auto flex flex-col gap-0.5">
-        <a href={`/${business.slug}`} target="_blank" rel="noopener noreferrer" className={cn('flex items-center gap-2.5 rounded-[8px] px-2.5 text-[#4b5563] hover:bg-raised', row)}>
+        <a href={`/${business.slug}`} target="_blank" rel="noopener noreferrer" className={cn('ds-nav flex items-center gap-3 rounded-[12px] px-3 font-semibold', row)}>
           <Icon name="external" />
           Your booking page
         </a>
-        <p className="truncate px-2.5 pt-3 text-small text-muted" title={user?.email}>
+        <p className="ds-side-sub truncate px-3 pt-3 text-small" title={user?.email}>
           Signed in as {user?.email}
         </p>
-        <button type="button" onClick={() => void logout()} className={cn('flex items-center gap-2.5 rounded-[8px] px-2.5 text-left whitespace-nowrap text-[#4b5563] hover:bg-raised', row)}>
+        <button type="button" onClick={() => void logout()} className={cn('ds-nav flex items-center gap-3 rounded-[12px] px-3 text-left font-semibold', row)}>
           <Icon name="logout" />
           Log out
         </button>

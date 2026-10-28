@@ -10,19 +10,26 @@ import {
   type PublicBusiness,
   type PublicService,
 } from '../../api/public'
+import '@fontsource-variable/plus-jakarta-sans'
 import { SlotPicker } from '../../components/brand/SlotPicker'
-import { Watermark } from '../../components/brand/Watermark'
-import { Wordmark } from '../../components/brand/Wordmark'
 import { Button } from '../../components/ui/Button'
 import { TextArea, TextField } from '../../components/ui/Field'
 import { EmptyState, ErrorBlock, Skeleton } from '../../components/ui/States'
-import { applyBrand } from '../../lib/brand'
+import { applyBrand, type BrandStyle } from '../../lib/brand'
 import { cn } from '../../lib/cn'
 import { formatDuration, formatMoney, formatTime } from '../../lib/format'
-import { longDate, nextDays, shortDate, todayIn, todayWeekday, type DayOption } from './dates'
+import { longDate, nextDays, shortDate, todayIn, todayWeekday } from './dates'
 import { BookingConfirmed } from './BookingConfirmed'
+import { MonthCalendar } from './MonthCalendar'
+import './booking.css'
 
-const STRIP_DAYS = 14
+// Cover photos by business type until owners can upload their own (Pexels, public/landing).
+const COVERS: Record<BrandStyle, string[]> = {
+  salon: ['salon-1', 'salon-2', 'salon-3'],
+  clinic: ['clinic-1', 'clinic-2', 'clinic-3'],
+  wellness: ['wellness-1', 'wellness-2', 'wellness-3'],
+}
+const COVER_MS = 6000
 
 /** True while today's last session hasn't ended yet, in the business's timezone. */
 function isStillOpenToday(business: PublicBusiness): boolean {
@@ -71,14 +78,14 @@ function Booking({ business }: { business: PublicBusiness }) {
   const booking = useCreateBooking(business.slug)
   const timeSection = useRef<HTMLElement>(null)
 
-  const days = useMemo(() => nextDays(today, STRIP_DAYS), [today])
+  const days = useMemo(() => nextDays(today, business.booking_window_days + 1), [today, business.booking_window_days])
+  const lastDay = days.at(-1)!.iso
   const openWeekdays = useMemo(() => new Set(business.hours.filter((h) => h.is_open).map((h) => h.weekday)), [business.hours])
+  const closedForToday = !isStillOpenToday(business)
+  const isOpen = (iso: string, weekday: number) => openWeekdays.has(weekday) && !(iso === today && closedForToday)
 
   // Until the visitor picks, show the first day that can still be booked.
-  const firstBookable = useMemo(() => {
-    const closedForToday = !isStillOpenToday(business)
-    return days.find((d) => openWeekdays.has(d.weekday) && !(d.isToday && closedForToday))?.iso ?? today
-  }, [business, days, openWeekdays, today])
+  const firstBookable = days.find((d) => isOpen(d.iso, d.weekday))?.iso ?? today
   const date = pickedDate ?? firstBookable
   const slots = useSlots(business.slug, service?.id ?? null, date)
 
@@ -144,127 +151,113 @@ function Booking({ business }: { business: PublicBusiness }) {
 
   return (
     <Shell business={business}>
-      <form onSubmit={submit} noValidate className="flex flex-col gap-10 pb-36">
-        <Step title="Choose a service" id="service">
-          {services.isPending ? (
-            <ListSkeleton rows={3} />
-          ) : services.error ? (
-            <ErrorBlock message="Couldn't load the services." onRetry={() => services.refetch()} />
-          ) : services.data.length === 0 ? (
-            <EmptyState>{business.name} hasn't listed any services yet. Please call them to book.</EmptyState>
-          ) : (
-            <div role="radiogroup" aria-labelledby="service" className="overflow-hidden rounded-card border border-border bg-surface">
-              {services.data.map((s, i) => {
-                const selected = service?.id === s.id
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => pickService(s)}
-                    className={cn(
-                      'flex min-h-16 w-full items-center gap-4 px-4 text-left transition-colors sm:px-5',
-                      i > 0 && 'border-t border-rule',
-                      selected ? 'bg-accent-soft' : 'hover:bg-raised',
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'grid size-5 flex-none place-items-center rounded-full border-2',
-                        selected ? 'border-accent' : 'border-control',
-                      )}
+      <form onSubmit={submit} noValidate className="bk-layout">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Step n={1} done={Boolean(service)} title="Choose a service" id="service">
+            {services.isPending ? (
+              <ListSkeleton rows={3} />
+            ) : services.error ? (
+              <ErrorBlock message="Couldn't load the services." onRetry={() => services.refetch()} />
+            ) : services.data.length === 0 ? (
+              <EmptyState>{business.name} hasn't listed any services yet. Please call them to book.</EmptyState>
+            ) : (
+              <div role="radiogroup" aria-labelledby="service" className="grid gap-3 sm:grid-cols-2">
+                {services.data.map((s) => {
+                  const selected = service?.id === s.id
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => pickService(s)}
+                      className={cn('bk-service', selected && 'bk-service-on')}
                     >
-                      {selected ? <span className="size-2.5 rounded-full bg-accent" /> : null}
-                    </span>
-                    <span className="flex-1">
-                      <span className={cn('block text-[16px] font-medium', selected ? 'text-accent-ink' : 'text-ink')}>{s.name}</span>
-                      <span className="block text-body text-muted">{formatDuration(s.duration_min)}</span>
-                    </span>
-                    <span className="num text-[16px] font-medium">{formatMoney(s.price)}</span>
-                  </button>
-                )
-              })}
+                      <span className="bk-service-icon" aria-hidden>
+                        <StyleIcon style={business.theme.style} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-bold text-ink">{s.name}</span>
+                        <span className="block text-small text-muted">{formatDuration(s.duration_min)}</span>
+                      </span>
+                      <span className="num text-[15px] font-extrabold text-ink">{formatMoney(s.price)}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </Step>
+
+          <Step n={2} done={Boolean(chosenSlot)} title="Pick a day and time" id="day">
+            <div className="grid gap-7 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+              <div className="bk-cal-panel">
+                <MonthCalendar today={today} lastDay={lastDay} value={date} isOpen={isOpen} onChange={pickDate} />
+              </div>
+              <section ref={timeSection} aria-labelledby="time" className="bk-times-panel flex scroll-mt-6 flex-col gap-3">
+                <h3 id="time" className="text-[16px] font-bold">
+                  Pick a time{date ? <span className="font-medium text-muted"> · {longDate(date)}</span> : null}
+                </h3>
+                {slotNotice ? (
+                  <p role="alert" className="rounded-[12px] bg-[var(--pill-warning-bg)] px-4 py-3 text-body text-[var(--pill-warning-ink)]">
+                    {slotNotice}
+                  </p>
+                ) : null}
+                {!service ? (
+                  <EmptyState>Choose a service first. Times depend on how long it takes.</EmptyState>
+                ) : slots.isPending ? (
+                  <SlotSkeleton />
+                ) : slots.error ? (
+                  <ErrorBlock message={slots.error.message} onRetry={() => slots.refetch()} />
+                ) : !slots.data.is_open ? (
+                  <EmptyState>{business.name} is closed on this day. Please pick another day.</EmptyState>
+                ) : slots.data.slots.length === 0 ? (
+                  <EmptyState>Fully booked on this day. Please try another day.</EmptyState>
+                ) : (
+                  <SlotPicker slots={slots.data.slots} value={slot} onChange={(s) => { setSlot(s); setSlotNotice(null) }} />
+                )}
+              </section>
             </div>
-          )}
-        </Step>
+          </Step>
 
-        <Step title="Pick a day" id="day">
-          <DayStrip days={days} value={date} openWeekdays={openWeekdays} onChange={pickDate} />
-          <label className="flex items-center gap-3 text-body text-muted">
-            Or another date
-            <input
-              type="date"
-              min={today}
-              max={nextDays(today, business.booking_window_days + 1).at(-1)!.iso}
-              value={date && !days.some((d) => d.iso === date) ? date : ''}
-              onChange={(e) => e.target.value && pickDate(e.target.value)}
-              className="h-10 rounded-[10px] border border-[#e8e8e8] bg-surface px-3 text-ink"
+          <Step n={3} done={ready} title="Your details" id="details">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                label="Your name"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                error={fieldErrors.name}
+                maxLength={80}
+                required
+              />
+              <TextField
+                label="Phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                hint="10-digit mobile number"
+                error={fieldErrors.phone ? 'Enter a 10-digit mobile number' : undefined}
+                required
+              />
+            </div>
+            <TextArea
+              label="Note for the team (optional)"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={300}
+              error={fieldErrors.note}
             />
-          </label>
-        </Step>
+          </Step>
+        </div>
 
-        <section ref={timeSection} aria-labelledby="time" className="flex scroll-mt-6 flex-col gap-4">
-          <h2 id="time" className="text-section font-semibold">
-            Pick a time{date ? <span className="font-normal text-muted"> · {longDate(date)}</span> : null}
-          </h2>
-          {slotNotice ? (
-            <p role="alert" className="rounded-[8px] bg-[var(--pill-warning-bg)] px-4 py-3 text-body text-[var(--pill-warning-ink)]">
-              {slotNotice}
-            </p>
-          ) : null}
-          {!service ? (
-            <EmptyState>Choose a service first. Times depend on how long it takes.</EmptyState>
-          ) : slots.isPending ? (
-            <SlotSkeleton />
-          ) : slots.error ? (
-            <ErrorBlock message={slots.error.message} onRetry={() => slots.refetch()} />
-          ) : !slots.data.is_open ? (
-            <EmptyState>{business.name} is closed on this day. Please pick another day.</EmptyState>
-          ) : slots.data.slots.length === 0 ? (
-            <EmptyState>Fully booked on this day. Please try another day.</EmptyState>
-          ) : (
-            <SlotPicker slots={slots.data.slots} value={slot} onChange={(s) => { setSlot(s); setSlotNotice(null) }} />
-          )}
-        </section>
-
-        <Step title="Your details" id="details">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              label="Your name"
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              error={fieldErrors.name}
-              maxLength={80}
-              required
-            />
-            <TextField
-              label="Phone"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              hint="10-digit mobile number"
-              error={fieldErrors.phone ? 'Enter a 10-digit mobile number' : undefined}
-              required
-            />
-          </div>
-          <TextArea
-            label="Note for the team (optional)"
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            maxLength={300}
-            error={fieldErrors.note}
-          />
-        </Step>
-
-        <ConfirmBar
+        <ConfirmPanel
           service={service}
           dateIso={date}
           time={chosenSlot ? formatTime(chosenSlot.start_time, business.timezone) : null}
+          endTime={chosenSlot ? formatTime(chosenSlot.end_time, business.timezone) : null}
+          person={name.trim() ? { name: name.trim(), phone: phone.trim() } : null}
           ready={ready}
           loading={booking.isPending}
           error={generalError}
@@ -276,54 +269,88 @@ function Booking({ business }: { business: PublicBusiness }) {
 
 // --- pieces -----------------------------------------------------------------------------------
 
+function initials(name: string): string {
+  const words = name.replace(/^dr\.?\s+/i, '').split(/\s+/).filter(Boolean)
+  return (words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')
+}
+
+/** Cover photos for the business's type, taking turns; still when the visitor asks for less motion. */
+function useCover(style: BrandStyle | undefined) {
+  const list = COVERS[style ?? 'salon']
+  const [index, setIndex] = useState(0)
+  const reduce = useReducedMotion()
+  useEffect(() => {
+    if (reduce) return
+    const t = window.setTimeout(() => setIndex((i) => (i + 1) % list.length), COVER_MS)
+    return () => window.clearTimeout(t)
+  }, [index, list.length, reduce])
+  return { list, index }
+}
+
 function Shell({ business, children }: { business?: PublicBusiness; children: ReactNode }) {
   const today = business ? business.hours.find((h) => h.weekday === todayWeekday(business.timezone)) : undefined
+  const { list, index } = useCover(business?.theme.style)
   return (
-    <div className="num min-h-dvh bg-ground">
-      <header className="relative overflow-hidden border-b border-border bg-surface">
-        <Watermark className="absolute -top-14 -right-16 size-40 sm:-top-12 sm:right-[max(-2.5rem,calc((100vw-720px)/2-7rem))] sm:size-56" />
-        <div className="relative mx-auto flex max-w-[720px] flex-col gap-3 px-4 py-6 sm:px-6 sm:py-8">
+    <div className="bk num">
+      <header className="bk-cover">
+        {list.map((c, i) => (
+          <img key={c} src={`/landing/cover-${c}.webp`} alt="" className={cn('bk-cover-img', i === index && 'bk-cover-img-on')} decoding="async" fetchPriority={i === 0 ? 'high' : 'low'} />
+        ))}
+        <div className="bk-cover-shade" aria-hidden />
+        <span className="bk-cover-dots" aria-hidden>
+          {list.map((c, i) => <i key={c} className={cn(i === index && 'bk-cover-dot-on')} />)}
+        </span>
+        <div className="bk-cover-body">
           {business ? (
             <>
-              <h1>
-                <Wordmark name={business.name} logoUrl={business.theme.logo_url} size="lg" />
-              </h1>
-              <p className="num text-[16px] leading-6 text-muted">
-                Book online in under a minute.{' '}
-                {!today?.is_open ? (
-                  'Closed today.'
-                ) : !isStillOpenToday(business!) ? (
-                  'Closed for the rest of today.'
-                ) : (
-                  <>
-                    Open today{' '}
-                    {today.sessions.map((s, i) => (
-                      <span key={s.open_time} className="whitespace-nowrap">
-                        {hhmm(s.open_time)}–{hhmm(s.close_time)}
-                        {i < today.sessions.length - 1 ? ', ' : '.'}
-                      </span>
-                    ))}
-                  </>
-                )}{' '}
-                <a href={`tel:${business.phone}`} className="font-medium text-ink underline-offset-2 hover:underline">
-                  Call {business.phone.replace(/^\+91/, '+91 ')}
-                </a>
-              </p>
+              {business.theme.logo_url ? (
+                <img src={business.theme.logo_url} alt="" className="bk-logo object-cover" />
+              ) : (
+                <span className="bk-logo font-brand" aria-hidden>{initials(business.name)}</span>
+              )}
+              <div className="min-w-0">
+                <h1 className="bk-name font-brand">{business.name}</h1>
+                <p className="bk-pills">
+                  <span>
+                    <i className="bk-pill-dot" aria-hidden />
+                    {!today?.is_open ? (
+                      'Closed today.'
+                    ) : !isStillOpenToday(business) ? (
+                      'Closed for the rest of today.'
+                    ) : (
+                      <>
+                        Open today{' '}
+                        {today.sessions.map((s, i) => (
+                          <span key={s.open_time} className="whitespace-nowrap">
+                            {hhmm(s.open_time)}–{hhmm(s.close_time)}
+                            {i < today.sessions.length - 1 ? ', ' : ''}
+                          </span>
+                        ))}
+                      </>
+                    )}
+                  </span>
+                  <a href={`tel:${business.phone}`}>Call {business.phone.replace(/^\+91/, '+91 ')}</a>
+                  <span>Book online in under a minute.</span>
+                </p>
+              </div>
             </>
           ) : (
-            <h1 className="text-[24px] leading-8 font-semibold">SlotEase</h1>
+            <h1 className="bk-name">SlotEase</h1>
           )}
         </div>
       </header>
-      <main className="mx-auto max-w-[720px] px-4 pt-8 sm:px-6">{children}</main>
+      <main className="bk-main">{children}</main>
     </div>
   )
 }
 
-function Step({ title, id, children }: { title: string; id: string; children: ReactNode }) {
+function Step({ n, done, title, id, children }: { n: number; done: boolean; title: string; id: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2 id={id} className="text-section font-semibold">
+    <section aria-labelledby={id} className="bk-step">
+      <h2 id={id} className="bk-step-title">
+        <span className={cn('bk-step-no', done && 'bk-step-done')} aria-hidden>
+          {done ? '✓' : n}
+        </span>
         {title}
       </h2>
       {children}
@@ -331,54 +358,27 @@ function Step({ title, id, children }: { title: string; id: string; children: Re
   )
 }
 
-function DayStrip({
-  days,
-  value,
-  openWeekdays,
-  onChange,
-}: {
-  days: DayOption[]
-  value: string | null
-  openWeekdays: Set<number>
-  onChange: (iso: string) => void
-}) {
+function StyleIcon({ style }: { style: BrandStyle }) {
+  const common = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+  if (style === 'clinic')
+    return (
+      <svg {...common}><path d="M6 3v6a4 4 0 0 0 8 0V3" /><path d="M10 13v2a5 5 0 0 0 10 0v-2" /><circle cx="20" cy="11" r="2" /></svg>
+    )
+  if (style === 'wellness')
+    return (
+      <svg {...common}><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>
+    )
   return (
-    <div role="radiogroup" aria-label="Day" className="grid grid-cols-7 gap-1.5 sm:gap-2">
-        {days.map((d) => {
-          const open = openWeekdays.has(d.weekday)
-          const selected = d.iso === value
-          return (
-            <button
-              key={d.iso}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              aria-label={`${d.dayName} ${d.dayNumber} ${d.month}${open ? '' : ', closed'}`}
-              disabled={!open}
-              onClick={() => onChange(d.iso)}
-              className={cn(
-                'flex h-[72px] min-w-0 flex-col items-center justify-center rounded-control border transition-colors',
-                selected
-                  ? 'border-accent bg-accent text-white'
-                  : open
-                    ? 'border-control bg-surface text-ink hover:border-accent hover:bg-accent-soft'
-                    : 'border-transparent bg-raised text-muted',
-              )}
-            >
-              <span className="text-small">{d.isToday ? 'Today' : d.dayName}</span>
-              <span className="num text-[20px] leading-7 font-semibold">{d.dayNumber}</span>
-              <span className="text-small">{open ? d.month : 'Closed'}</span>
-            </button>
-          )
-        })}
-    </div>
+    <svg {...common}><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
   )
 }
 
-function ConfirmBar({
+function ConfirmPanel({
   service,
   dateIso,
   time,
+  endTime,
+  person,
   ready,
   loading,
   error,
@@ -386,34 +386,65 @@ function ConfirmBar({
   service: PublicService | null
   dateIso: string | null
   time: string | null
+  endTime: string | null
+  person: { name: string; phone: string } | null
   ready: boolean
   loading: boolean
   error: string | null
 }) {
   const reduce = useReducedMotion()
   const summary = [service?.name, dateIso && time ? `${shortDate(dateIso)} · ${time}` : null].filter(Boolean).join(' · ')
+  const pay = service ? `${formatDuration(service.duration_min)} · ${formatMoney(service.price)}, pay at the visit` : 'No payment needed now'
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto flex max-w-[720px] flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-6">
+    <aside className="bk-confirm" aria-label="Your booking">
+      <div className="bk-confirm-inner">
         <AnimatePresence initial={false}>
           {error ? (
-            <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="sm:hidden">
+            <motion.div initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="lg:hidden">
               <ErrorBlock message={error} />
             </motion.div>
           ) : null}
         </AnimatePresence>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-body font-medium text-ink">{summary || 'Choose a service and a time'}</p>
-          <p className="text-small text-muted">
-            {service ? `${formatDuration(service.duration_min)} · ${formatMoney(service.price)}, pay at the visit` : 'No payment needed now'}
-          </p>
-          {error ? <p className="mt-1 text-small text-negative max-sm:hidden">{error}</p> : null}
+
+        <h2 className="bk-confirm-title max-lg:hidden">Your booking</h2>
+        <ul className="bk-confirm-list max-lg:hidden">
+          <li>
+            <SummaryIcon kind="service" />
+            <span><b>{service?.name ?? 'Choose a service'}</b><small>{service ? `${formatDuration(service.duration_min)} · ${formatMoney(service.price)}` : 'Step 1'}</small></span>
+          </li>
+          <li>
+            <SummaryIcon kind="time" />
+            <span><b>{dateIso && time ? shortDate(dateIso) : 'Pick a day and time'}</b><small>{time && endTime ? `${time} – ${endTime}` : 'Step 2'}</small></span>
+          </li>
+          <li>
+            <SummaryIcon kind="person" />
+            <span><b>{person?.name ?? 'Your details'}</b><small>{person?.phone || 'Step 3'}</small></span>
+          </li>
+        </ul>
+
+        <div className="min-w-0 flex-1 lg:hidden">
+          <p className="truncate text-body font-bold text-ink">{summary || 'Choose a service and a time'}</p>
+          <p className="text-small text-muted">{pay}</p>
         </div>
-        <Button type="submit" variant="accent" size="lg" disabled={!ready} loading={loading} className="w-full sm:w-auto">
+        {error ? <p className="text-small text-negative max-lg:hidden">{error}</p> : null}
+        <Button type="submit" variant="accent" size="lg" disabled={!ready} loading={loading} className="bk-confirm-btn">
           Confirm booking
         </Button>
+        <p className="text-center text-small text-muted max-lg:hidden">{service ? `${formatMoney(service.price)}, pay at the visit` : 'No payment needed now'}</p>
       </div>
-    </div>
+    </aside>
+  )
+}
+
+function SummaryIcon({ kind }: { kind: 'service' | 'time' | 'person' }) {
+  return (
+    <span className="bk-sum-icon" aria-hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        {kind === 'service' ? <path d="M4 7h16M4 12h16M4 17h10" /> : null}
+        {kind === 'time' ? <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></> : null}
+        {kind === 'person' ? <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></> : null}
+      </svg>
+    </span>
   )
 }
 

@@ -29,7 +29,7 @@ export default function ServicesPage() {
         }
       />
       {editing === 'new' ? <ServiceForm onDone={() => setEditing(null)} /> : null}
-      <Panel>
+      <Panel className={services.data?.length ? 'ds-bare' : undefined}>
         {services.isPending ? (
           <div className="flex flex-col gap-2 p-5">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
         ) : services.error ? (
@@ -41,14 +41,14 @@ export default function ServicesPage() {
             </EmptyState>
           </div>
         ) : (
-          <ul>
-            {services.data.map((s) =>
+          <ul className="ds-svc-grid">
+            {services.data.map((s, i) =>
               editing === s.id ? (
-                <li key={s.id} className="border-t border-rule p-3 first:border-t-0">
+                <li key={s.id} className="ds-svc-edit">
                   <ServiceForm service={s} onDone={() => setEditing(null)} embedded />
                 </li>
               ) : (
-                <ServiceRow key={s.id} service={s} onEdit={() => setEditing(s.id)} />
+                <ServiceRow key={s.id} service={s} tone={i % 4} onEdit={() => setEditing(s.id)} />
               ),
             )}
           </ul>
@@ -58,20 +58,23 @@ export default function ServicesPage() {
   )
 }
 
-function ServiceRow({ service, onEdit }: { service: OwnerService; onEdit: () => void }) {
+function ServiceRow({ service, onEdit, tone }: { service: OwnerService; onEdit: () => void; tone: number }) {
   const save = useSaveService()
   const remove = useDeleteService()
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule px-5 py-3 first:border-t-0">
+    <li className={cn('ds-svc', !service.is_active && 'ds-svc-off')}>
+      <span className={cn('ds-svc-icon', `ds-av-${tone}`)} aria-hidden>
+        {service.name.slice(0, 1).toUpperCase()}
+      </span>
       <span className="min-w-0 flex-1">
-        <span className={cn('block font-medium', !service.is_active && 'text-muted')}>{service.name}</span>
+        <span className={cn('block font-bold', !service.is_active && 'text-muted')}>{service.name}</span>
         <span className="block text-small text-muted">
           {formatDuration(service.duration_min)}
           {!service.is_active ? ' · hidden from customers' : ''}
         </span>
       </span>
-      <span className="w-20 text-right font-medium">{formatMoney(service.price)}</span>
-      <span className="flex gap-1">
+      <span className="text-right text-[18px] font-extrabold">{formatMoney(service.price)}</span>
+      <span className="ds-svc-actions flex gap-1">
         <Button size="sm" variant="text" onClick={onEdit}>Edit</Button>
         <Button size="sm" variant="text" loading={save.isPending} onClick={() => save.mutate({ id: service.id, data: { is_active: !service.is_active } })}>
           {service.is_active ? 'Hide' : 'Show'}

@@ -37,7 +37,11 @@ test('owner marks a past booking done and can undo it', async ({ page }) => {
   // Today: find a booked row whose time has started (Done enabled)
   const done = page.getByRole('button', { name: 'Done' }).and(page.locator(':enabled')).first()
   test.skip((await done.count()) === 0, 'no started booking left today to mark')
-  const row = page.locator('li').filter({ has: done })
+  // Pin the row by its customer and time: once marked, it no longer has an enabled Done button.
+  const first = page.locator('li').filter({ has: done }).first()
+  const key = (await first.locator('span').first().textContent())!.trim()
+  const who = (await first.locator('.font-bold').nth(1).textContent())!.trim()
+  const row = page.locator('li').filter({ hasText: key }).filter({ hasText: who })
   await done.click()
   await expect(row.getByText('Completed')).toBeVisible()
   await row.getByRole('button', { name: 'Undo' }).click()

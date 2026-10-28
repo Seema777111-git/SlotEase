@@ -13,7 +13,7 @@ import { PageTitle } from './PageTitle'
 
 /** Same marks as the timeline: the brand hue only on what is still to happen. */
 const MARK: Record<Appointment['status'], string> = {
-  booked: 'bg-accent-soft text-accent-ink border-l-[3px] border-accent',
+  booked: 'bg-accent-track text-accent-ink font-semibold',
   completed: 'bg-[var(--pill-positive-bg)] text-[var(--pill-positive-ink)]',
   no_show: 'bg-surface text-[var(--pill-negative-ink)] ring-1 ring-inset ring-negative',
   cancelled: 'text-muted line-through decoration-control outline-1 outline-dashed -outline-offset-1 outline-control',
@@ -85,7 +85,7 @@ export default function WeekPage() {
           const isToday = d.iso === today
           return (
             <Panel key={d.iso} className={cn('flex min-h-40 flex-col overflow-hidden', !open && 'bg-raised')}>
-              <div className={cn('flex items-baseline justify-between gap-2 border-b border-rule px-3 py-2.5', isToday && 'border-b-2 border-b-accent')}>
+              <div className={cn('flex items-baseline justify-between gap-2 border-b border-rule px-3 py-2.5', isToday && 'border-b-0 bg-accent text-white [&_*]:text-white')}>
                 <span className="font-semibold">
                   {d.dayName} <span className={cn(isToday && 'text-accent-ink')}>{d.dayNumber}</span>
                 </span>
@@ -95,7 +95,7 @@ export default function WeekPage() {
                 {list.isPending
                   ? [0, 1, 2].map((i) => <Skeleton key={i} className="h-10" />)
                   : appts.map((a) => (
-                      <li key={a.id} className={cn('rounded-[4px] px-2 py-1.5 text-small', MARK[a.status])} title={`${a.service.name} · ${a.status.replace('_', '-')}`}>
+                      <li key={a.id} className={cn('rounded-[8px] px-2 py-1.5 text-small', MARK[a.status])} title={`${a.service.name} · ${a.status.replace('_', '-')}`}>
                         <span className="block font-medium">{formatTime(a.start_time, tz)}</span>
                         <span className="block truncate">{a.customer.name}</span>
                       </li>

@@ -1,0 +1,106 @@
+/* Owner screens: the landing page's type and colour language. Dark charcoal sidebar with a violet
+   active pill; pastel fields for figures; the business's own hue (--accent) on its bookings. */
+
+.ds {
+  --ground: #f4f3fa;
+  --border: #ecebf3;
+  --rule: #f1f0f5;
+  --raised: #f3f2f7;
+  --control: #deddea;
+  --text: #252538;
+  --muted: #5e5e74;
+  --primary: #252538;
+  --radius-card: 18px;
+  --radius-control: 10px;
+  --font: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --text-kpi: 30px;
+  --text-kpi--line-height: 38px;
+  --text-title: 30px;
+  --text-title--line-height: 38px;
+  --violet: #5b5bd6;
+
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.ds h1 { letter-spacing: -0.03em; font-weight: 800; }
+.ds h2 { font-weight: 800; }
+.ds button, .ds a { white-space: nowrap; }
+
+/* Sidebar */
+.ds-side { background: #252538; color: #fff; }
+.ds-side .ds-side-sub { color: #b9b8d0; }
+.ds-nav { color: #cfcfe0; }
+.ds-nav:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.ds-nav .ds-nav-icon { color: #9a99b8; }
+.ds-nav-on, .ds-nav-on:hover { background: var(--violet); color: #fff; font-weight: 700; box-shadow: 0 8px 20px rgba(91, 91, 214, 0.35); }
+.ds-nav-on .ds-nav-icon { color: #fff; }
+.ds-side :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ds-mark { width: 20px; height: 20px; border-radius: 6px; background: var(--violet); display: inline-grid; place-items: center; }
+
+/* Welcome panel */
+.ds-hero {
+  border-radius: 24px; padding: clamp(18px, 2.4vw, 26px) clamp(18px, 2.4vw, 28px);
+  background:
+    radial-gradient(circle at 12% 20%, #8e8cf0 0%, transparent 45%),
+    radial-gradient(circle at 88% 30%, #f3b6d6 0%, transparent 45%),
+    radial-gradient(circle at 60% 110%, #9fd8f5 0%, transparent 50%),
+    #b9b7f7;
+  display: grid; gap: 20px; align-items: center;
+}
+@media (min-width: 1024px) { .ds-hero { grid-template-columns: minmax(0, 1fr) 380px; } }
+.ds-hero h1 { color: #1d1d33; font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.125rem); line-height: 1.1; white-space: normal; }
+.ds-hero-sub { color: #2f2f48; }
+.ds-hero .ds-glass { background: rgba(255, 255, 255, 0.72); border-color: transparent; }
+.ds-next { background: #fff; border-radius: 20px; padding: 18px 20px; box-shadow: 0 20px 40px rgba(37, 37, 56, 0.15); }
+.ds-next-label { font-size: 0.75rem; font-weight: 800; color: #4a4ac4; letter-spacing: 0.02em; }
+.ds-next-in { padding: 4px 10px; border-radius: 999px; background: #ffe9dc; color: #9a3412; font-size: 0.75rem; font-weight: 800; }
+.ds-wa { background: #075e54; color: #fff; }
+.ds-wa:hover { background: #054a42; }
+
+/* Figures: pastel fields */
+.ds-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 900px) { .ds-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; } }
+.ds-kpi { border-radius: 18px; padding: 16px 18px; }
+.ds-kpi dt { font-size: 0.8125rem; font-weight: 600; color: #3d3d52; }
+.ds-kpi dd { margin: 0; }
+.ds-kpi .ds-kpi-value { font-size: clamp(1.5rem, 1.1rem + 1vw, 1.875rem); line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
+.ds-kpi .ds-kpi-cap { font-size: 0.75rem; color: #4b4b63; }
+.ds-tint-violet { background: #eeedff; } .ds-tint-peach { background: #ffe9dc; } .ds-tint-mint { background: #ddf3e6; } .ds-tint-pink { background: #fde3f0; }
+
+/* Appointment rows */
+.ds-row { border-left: 4px solid transparent; transition: background-color 0.15s; }
+.ds-row:hover { background: #fbfaff; }
+.ds-row-completed { border-left-color: #7dd3a5; }
+.ds-row-no_show { border-left-color: #f59e66; }
+.ds-row-booked { border-left-color: var(--accent); }
+.ds-row-cancelled { border-left-color: #c9c9d6; }
+.ds-row-now, .ds-row-now:hover { background: var(--accent-soft); }
+.ds-av { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 0.8125rem; font-weight: 800; }
+.ds-av-0 { background: #eeedff; color: #3f3fb0; } .ds-av-1 { background: #ffe9dc; color: #9a3412; } .ds-av-2 { background: #ddf3e6; color: #1b5e3c; }
+.ds-av-3 { background: #fde3f0; color: #8e2852; } .ds-av-4 { background: #e0f0fb; color: #1f5fa8; }
+
+@media (prefers-reduced-motion: reduce) { .ds-row { transition: none; } }
+
+/* The sidebar's charcoal runs the full height of long screens */
+@media (min-width: 1024px) {
+  .ds { background: linear-gradient(90deg, #252538 248px, var(--ground) 248px); }
+}
+
+/* Title panel on every owner screen */
+@media (min-width: 1024px) { .ds-hero-page { grid-template-columns: minmax(0, 1fr) auto; } }
+.ds-hero-actions button:not(.bg-primary):not(:disabled), .ds-hero-actions a:not(.bg-primary) { background: rgba(255, 255, 255, 0.75); border-color: transparent; }
+
+/* White cards float on the ground instead of sitting in a border */
+.ds .ui-panel { border-color: transparent; box-shadow: 0 14px 40px rgba(37, 37, 56, 0.06); }
+
+/* Services as cards */
+.ds .ds-bare { background: transparent; box-shadow: none; }
+.ds-svc-grid { display: grid; gap: 14px; }
+@media (min-width: 720px) { .ds-svc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ds-svc { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 18px 18px 12px; border-radius: 18px; background: #fff; box-shadow: 0 14px 40px rgba(37, 37, 56, 0.06); transition: transform 0.15s, box-shadow 0.15s; }
+.ds-svc:hover { transform: translateY(-2px); box-shadow: 0 18px 44px rgba(37, 37, 56, 0.1); }
+.ds-svc-off { opacity: 0.7; }
+.ds-svc-icon { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 1.125rem; }
+.ds-svc-actions { flex-basis: 100%; justify-content: flex-end; border-top: 1px solid var(--rule); padding-top: 8px; }
+.ds-svc-edit { grid-column: 1 / -1; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 14px 40px rgba(37, 37, 56, 0.06); }
+@media (prefers-reduced-motion: reduce) { .ds-svc { transition: none; } .ds-svc:hover { transform: none; } }

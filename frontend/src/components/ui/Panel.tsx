@@ -3,7 +3,7 @@ import { cn } from '../../lib/cn'
 
 /** A white surface on the off-white ground: 1px edge, no shadow. */
 export function Panel({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-card border border-border bg-surface', className)} {...rest} />
+  return <div className={cn('ui-panel rounded-card border border-border bg-surface', className)} {...rest} />
 }
 
 export function PanelHeader({ title, aside, id }: { title: string; aside?: ReactNode; id?: string }) {
