@@ -16,13 +16,14 @@ test('homepage explains the product and its links work', async ({ page }) => {
   await expect(page.getByText('They pay at the visit')).toBeVisible()
 
   await expect(page.getByText('₹499', { exact: false }).first()).toBeVisible()
-  await page.getByRole('link', { name: 'Try the demo' }).first().click()
+  await page.getByRole('link', { name: 'Open the demo dashboard' }).click()
   await expect(page).toHaveURL(/\/dashboard$/) // demo link logs straight in
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 })
 
 test('start buttons lead to sign-up', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/register')
   await page.getByRole('link', { name: /Start: create your booking page/ }).click()
   await expect(page).toHaveURL(/\/register$/)
 })

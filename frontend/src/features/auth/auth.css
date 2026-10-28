@@ -110,3 +110,9 @@
     #faf9f6;
 }
 .au input, .au select { box-shadow: 0 1px 2px rgba(37, 37, 56, 0.04); }
+
+/* Log in | Sign up switch at the top of the form */
+.au-switch { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 22px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(37, 37, 56, 0.08); }
+.au-switch-item { min-height: 40px; padding: 0 22px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 0.9375rem; font-weight: 700; color: var(--muted); text-decoration: none; transition: background-color 0.15s, color 0.15s; }
+.au-switch-item:hover { color: var(--ink); }
+.au-switch-on, .au-switch-on:hover { background: var(--violet); color: #fff; }

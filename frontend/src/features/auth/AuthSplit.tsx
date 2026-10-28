@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import '@fontsource-variable/plus-jakarta-sans'
 import { cn } from '../../lib/cn'
 import './auth.css'
@@ -89,6 +89,14 @@ export function AuthSplit({ title, lead, children, footer }: { title: string; le
           SlotEase
         </Link>
         <div className="au-form">
+          <nav className="au-switch" aria-label="Account">
+            <NavLink to="/login" className={({ isActive }) => cn('au-switch-item', isActive && 'au-switch-on')}>
+              Log in
+            </NavLink>
+            <NavLink to="/register" className={({ isActive }) => cn('au-switch-item', isActive && 'au-switch-on')}>
+              Sign up
+            </NavLink>
+          </nav>
           <h1>{title}</h1>
           <p className="au-lead">{lead}</p>
           {children}

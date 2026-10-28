@@ -63,8 +63,26 @@ function useSlides() {
   return { index, setIndex, paused, setPaused, running: !paused && !still }
 }
 
+/** Live 3D only where it pays: a wide screen with a mouse and motion allowed. Phones get a still of the same phone. */
+function useLive3D() {
+  const [capable] = useState(
+    () => window.matchMedia('(min-width: 1024px) and (pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  )
+  // The still shows first; three.js loads on the visitor's first move, so it never delays the first screen.
+  const [woken, setWoken] = useState(false)
+  useEffect(() => {
+    if (!capable) return
+    const wake = () => setWoken(true)
+    const events = ['pointermove', 'scroll', 'keydown'] as const
+    events.forEach((e) => window.addEventListener(e, wake, { once: true, passive: true }))
+    return () => events.forEach((e) => window.removeEventListener(e, wake))
+  }, [capable])
+  return capable && woken
+}
+
 export default function LandingPage() {
   useReveal()
+  const live3D = useLive3D()
   const { index, setIndex, setPaused, running } = useSlides()
   const slide = SLIDES[index]
   const [openFaq, setOpenFaq] = useState(0)
@@ -88,6 +106,8 @@ export default function LandingPage() {
           <img
             key={s.key}
             src={s.bg}
+            srcSet={`${s.bg.replace('.webp', '-sm.webp')} 900w, ${s.bg} 1920w`}
+            sizes="100vw"
             alt=""
             className={cn('lp-hero-bg', i === index && 'lp-hero-bg-on')}
             style={{ objectPosition: s.bgPosition }}
@@ -106,7 +126,7 @@ export default function LandingPage() {
           </span>
           <span className="lp-nav-actions">
             <Link to="/login">Log in</Link>
-            <Link to="/login?demo=1" className="lp-btn lp-btn-light lp-btn-sm">Try the demo</Link>
+            <Link to="/register" className="lp-btn lp-btn-light lp-btn-sm">Sign up</Link>
           </span>
         </nav>
 
@@ -139,9 +159,23 @@ export default function LandingPage() {
           </div>
 
           <div className="lp-hero-visual">
-            <Suspense fallback={null}>
-              <Phone3D slide={slide} />
-            </Suspense>
+            {live3D ? (
+              <Suspense fallback={null}>
+                <Phone3D slide={slide} />
+              </Suspense>
+            ) : (
+              SLIDES.map((s, i) => (
+                <img
+                  key={s.key}
+                  src={`/landing/phone-${s.key}.webp`}
+                  alt=""
+                  aria-hidden="true"
+                  className={cn('lp-phone-still', i === index && 'lp-phone-still-on')}
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                />
+              ))
+            )}
             <div className="lp-float lp-float-booked" key={slide.key}>
               <span className="lp-tick"><Check /></span>
               <span>

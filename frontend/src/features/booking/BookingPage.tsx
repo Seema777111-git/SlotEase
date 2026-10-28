@@ -294,7 +294,7 @@ function Shell({ business, children }: { business?: PublicBusiness; children: Re
     <div className="bk num">
       <header className="bk-cover">
         {list.map((c, i) => (
-          <img key={c} src={`/landing/cover-${c}.webp`} alt="" className={cn('bk-cover-img', i === index && 'bk-cover-img-on')} decoding="async" fetchPriority={i === 0 ? 'high' : 'low'} />
+          <img key={c} src={`/landing/cover-${c}.webp`} srcSet={c.endsWith('-1') ? `/landing/cover-${c}-sm.webp 800w, /landing/cover-${c}.webp 1600w` : undefined} sizes="100vw" alt="" className={cn('bk-cover-img', i === index && 'bk-cover-img-on')} decoding="async" fetchPriority={i === 0 ? 'high' : 'low'} />
         ))}
         <div className="bk-cover-shade" aria-hidden />
         <span className="bk-cover-dots" aria-hidden>

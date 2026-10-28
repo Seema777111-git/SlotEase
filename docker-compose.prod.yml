@@ -77,6 +77,8 @@ services:
   demo-reset:
     build: ./backend
     restart: unless-stopped
+    healthcheck:
+      disable: true # same image as the API, but no web server runs here
     depends_on:
       db:
         condition: service_healthy
