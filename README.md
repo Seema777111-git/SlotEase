@@ -177,13 +177,3 @@ deploy/    restore.sh for database backups
 docker-compose.yml       local Postgres for development
 docker-compose.prod.yml  full production stack
 ```
-
-## Not included yet
-
-- Automatic WhatsApp / SMS / email messages and reminders (needs the WhatsApp Business API or an SMS/email provider)
-- Online payment and the paid plan after a free trial (Razorpay planned)
-- Separate calendars per staff member, holidays / closed dates
-
-## Credits
-
-Photographs: [Pexels](https://www.pexels.com/) (free to use). Font: Plus Jakarta Sans.
