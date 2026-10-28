@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './api/auth'
 
-const DesignSystem = lazy(() => import('./pages/DesignSystem'))
 // Owner-only code loads only when an owner needs it; customers on a booking page never fetch it.
 const LoginPage = lazy(() => import('./features/auth/AuthPages').then((m) => ({ default: m.LoginPage })))
 const RegisterPage = lazy(() => import('./features/auth/AuthPages').then((m) => ({ default: m.RegisterPage })))
@@ -33,7 +32,6 @@ export default function App() {
               <Route path="hours" element={<HoursPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
-            <Route path="/design" element={<DesignSystem />} />
             <Route path="/:slug" element={<BookingPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

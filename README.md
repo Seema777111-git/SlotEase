@@ -80,7 +80,7 @@ Demo password: `demo1234`. Each business gets 30 days of history and the next 7 
 ```bash
 cd frontend
 npm install
-npm run dev        # http://localhost:5173 (style guide at /design)
+npm run dev        # http://localhost:5173
 npm run build      # type-check + production build
 npx vitest run src # unit tests
 ```
